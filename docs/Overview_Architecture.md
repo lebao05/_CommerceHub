@@ -22,25 +22,25 @@ Status legend:
                                     v
                               API Gateway
                                     |
-        +--------+--------+--------+--------+--------+--------+
-        |        |        |        |        |        |        |
-        v        v        v        v        v        v        v
-   Identity   ProductCatalog   Cart    Order   Inventory  Payment  Search
-                                    |
-                    +---------------+---------------+
-                    |               |               |
-                    v               v               v
-               Shipping      Notification      Review/Rating
-                                    |
-                              Message Broker (RabbitMQ/Kafka)
-                                    |
-                    +---------------+---------------+
-                    |                               |
-                    v                               v
-              Promotion/Coupon                 Analytics (future)
+        +--------+---------------------+--------+--------+--------+--------+
+        |        |                     |        |        |        |        |
+        v        v                     v        v        v        v        v
+   Identity  ProductCatalog.Service   Cart     Order   Payment  Search  Shipping
+                    |
+          +---------+----------+
+          |         |          |
+       Catalog  Inventory  Review/Rating
+                    |
+             Notification
+                    |
+          Message Broker (RabbitMQ/Kafka)
+                    |
+          +---------+----------+
+          |                    |
+   Promotion/Coupon     Analytics (future)
 ```
 
-Communication is synchronous (REST/gRPC) for request/response calls through the gateway, and asynchronous (RabbitMQ/Kafka events) for cross-service workflows like checkout, inventory reservation, and notifications. Each service owns its own database — no shared databases between services.
+Communication is synchronous (REST/gRPC) for request/response calls through the gateway, and asynchronous (RabbitMQ/Kafka events) for cross-service workflows like checkout and notifications. The ProductCatalog host contains the Catalog, Inventory, and Review/Rating modules; its inventory schema remains in `inventorydb` as documented separately.
 
 ---
 
@@ -52,22 +52,20 @@ Communication is synchronous (REST/gRPC) for request/response calls through the 
 |---|---------|--------|-----------------|
 | 1 | **Order.Service** | ✅ Scaffolded | Order creation, order lifecycle (PENDING → CONFIRMED → SHIPPED → DELIVERED), saga orchestration for checkout, compensation on failure |
 | 2 | **Payment.Service** | ✅ Scaffolded | Payment provider abstraction (`IPaymentProvider`), charge/refund, idempotent webhook handling |
-| 3 | **Inventory.Service** | ✅ Scaffolded | Stock levels, reservation on order create, release on cancel/fail, overselling prevention |
-| 4 | **Product.Service** | 📐 Designed | Product/category/brand catalog, product variants, images, pricing — DB schema in `src/DotNet/database.md`, use cases in `docs/use-cases/02-product-service-usecases.md` |
-| 5 | **Cart.Service** | 📐 Designed | Shopping cart, cart items, price snapshot, Redis-backed — use cases in `docs/use-cases/04-cart-service-usecases.md` |
-| 6 | **Identity.Service** | 📐 Designed | Registration, login, JWT/OAuth2/OIDC, refresh tokens, roles — fully designed in `docs/IDENTITY-AND-GATEWAY-DESIGN.md` (Duende IdentityServer) |
-| 7 | **Notification.Service** | 📐 Designed | Email/SMS/push on order/payment/shipment events — use cases in `docs/use-cases/09-notification-service-usecases.md` |
-| 8 | **Review.Service** | 📐 Designed | Product reviews & ratings, moderation — use cases in `docs/use-cases/10-review-rating-service-usecases.md` |
-| 9 | **Search.Service** | 📐 Designed | Full-text search via Elasticsearch/OpenSearch, indexed from ProductUpdated events — use cases in `docs/use-cases/03-search-service-usecases.md` |
-| 10 | **ApiGateway** (Ocelot) | 📐 Designed | Routing, JWT validation, rate limiting, correlation ID, circuit breaker — full design in `docs/IDENTITY-AND-GATEWAY-DESIGN.md` |
-| 11 | **BuildingBlocks** (shared libs) | 📐 Designed | EventBus abstraction (RabbitMQ/Kafka), shared domain primitives, logging — outlined in `docs/FOLDER-STRUCTURE-REFACTORING.md` |
+| 3 | **ProductCatalog.Service** | ✅ Scaffolded | Product catalog API; single host for Catalog, Inventory, and Review/Rating modules. Inventory and Review business APIs are not implemented yet. |
+| 4 | **Cart.Service** | 📐 Designed | Shopping cart, cart items, price snapshot, Redis-backed — use cases in `docs/use-cases/04-cart-service-usecases.md` |
+| 5 | **Identity.Service** | 📐 Designed | Registration, login, JWT/OAuth2/OIDC, refresh tokens, roles — fully designed in `docs/IDENTITY-AND-GATEWAY-DESIGN.md` (Duende IdentityServer) |
+| 6 | **Notification.Service** | 📐 Designed | Email/SMS/push on order/payment/shipment events — use cases in `docs/use-cases/09-notification-service-usecases.md` |
+| 7 | **Search.Service** | 📐 Designed | Full-text search via Elasticsearch/OpenSearch, indexed from ProductUpdated events — use cases in `docs/use-cases/03-search-service-usecases.md` |
+| 8 | **ApiGateway** (Ocelot) | 📐 Designed | Routing, JWT validation, rate limiting, correlation ID, circuit breaker — full design in `docs/IDENTITY-AND-GATEWAY-DESIGN.md` |
+| 9 | **BuildingBlocks** (shared libs) | 📐 Designed | EventBus abstraction (RabbitMQ/Kafka), shared domain primitives, logging — outlined in `docs/FOLDER-STRUCTURE-REFACTORING.md` |
 
 ### 3.2 Node.js / NestJS services (`src/Node/`)
 
 | # | Service | Status | Responsibility |
 |---|---------|--------|-----------------|
 | 12 | **user-service** | ✅ Scaffolded | User profile management (NestJS) |
-| 13 | **inventory-service** | ✅ Scaffolded | Node-side inventory variant (NestJS) — check with the team whether this duplicates `Inventory.Service` in .NET or serves a different purpose before building both further |
+| 13 | **inventory-service** | ✅ Scaffolded | Separate Node-side inventory service (NestJS); the .NET inventory domain is part of `ProductCatalog.Service` |
 | 14 | **cart** | 📐 Designed (README only) | Shopping cart service |
 | 15 | **wishlist** | 📐 Designed (README only) | User wishlist management |
 | 16 | **notification** | 📐 Designed (README only) | Real-time notifications (email, SMS, push) |
@@ -98,11 +96,11 @@ Nothing scaffolded yet — only `README.md` and `database.md` exist. The DB sche
 
 ### 3.4 Cross-cutting / supporting capabilities (not standalone services, but must be coded inside the services above)
 
-These aren't separate deployable services — they're patterns that need to be implemented within Order, Payment, Inventory, and the gateway:
+These aren't separate deployable services — they're patterns that need to be implemented within Order, Payment, ProductCatalog (Inventory module), and the gateway:
 
 | Capability | Where it lives | Why it matters |
 |---|---|---|
-| Saga (orchestration) | Order.Service | Coordinates Order → Inventory → Payment → Shipping, with compensation on failure |
+| Saga (orchestration) | Order.Service | Coordinates Order → ProductCatalog (Inventory module) → Payment → Shipping, with compensation on failure |
 | Outbox pattern | Order.Service, Payment.Service | Guarantees DB write + event publish happen atomically |
 | Idempotency | Payment.Service, Order.Service | Prevents duplicate charges/side effects from retried or duplicate events |
 | Correlation ID propagation | ApiGateway + all services | Lets you trace one request across the whole call chain |
@@ -126,11 +124,11 @@ Based on what's already scaffolded and the dependency chain in the checkout flow
 
 1. **Identity.Service** — nothing else can be properly secured (including the gateway) until auth exists.
 2. **ApiGateway** — needed before services can be safely exposed to a frontend.
-3. **Product.Service** — Cart and Order both need product data to reference.
+3. **ProductCatalog.Service** — Cart and Order both need product data to reference.
 4. **Cart.Service** — sits between Product and Order in the checkout flow.
-5. Finish wiring **Order.Service ↔ Inventory.Service ↔ Payment.Service** (already scaffolded — this is about completing the saga/event flow between them, not starting from scratch).
+5. Finish wiring **Order.Service ↔ ProductCatalog.Service (Inventory module) ↔ Payment.Service** (the inventory module is not a separate host).
 6. **Notification.Service** — low risk, high demo value, plugs into events already being published.
-7. **Search.Service**, **Review.Service**, **Shipping.Service** — round out the MVP checklist in `docs/use-cases/00-USE-CASES-SUMMARY.md`.
+7. **Search.Service**, **Shipping.Service** — round out the MVP checklist in `docs/use-cases/00-USE-CASES-SUMMARY.md`; review functionality belongs to `ProductCatalog.Service`.
 8. Go services (**rate-limiter**, **caching-proxy**, **metrics-collector**) — valuable but not blocking; pick these up once the core .NET/Node flow works end-to-end.
 
 ---

@@ -1,4 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext.jsx';
 
 const links = [
   { section: 'Overview' },
@@ -34,6 +35,7 @@ const titles = {
 
 export default function Layout({ children }) {
   const { pathname } = useLocation();
+  const { user, logout } = useAuth();
   const title = titles[pathname]
     ?? (pathname.startsWith('/products/') ? 'Product Details'
       : pathname.startsWith('/users/') ? 'User Details' : 'ShopAdmin');
@@ -42,7 +44,7 @@ export default function Layout({ children }) {
       <aside className="sidebar">
         <div className="brand">
           <h1>ShopAdmin</h1>
-          <p>CommerceHub Admin · Mockup</p>
+          <p>CommerceHub Admin</p>
         </div>
         <nav className="nav">
           {links.map((l, i) =>
@@ -59,7 +61,10 @@ export default function Layout({ children }) {
       <div className="main">
         <header className="topbar">
           <h2>{title}</h2>
-          <div className="user">ops@commercehub.com · Admin</div>
+          <div className="account">
+            <span className="user">{user?.name || user?.email} · Admin</span>
+            <button type="button" className="btn secondary small" onClick={logout}>Sign out</button>
+          </div>
         </header>
         <div className="content">{children}</div>
       </div>

@@ -1,5 +1,6 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
+import { useAuth } from './contexts/AuthContext.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Categories from './pages/Categories.jsx';
 import Products from './pages/Products.jsx';
@@ -13,12 +14,41 @@ import Banners from './pages/Banners.jsx';
 import Settings from './pages/Settings.jsx';
 import AuditLogs from './pages/AuditLogs.jsx';
 import Health from './pages/Health.jsx';
+import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
+
+function ProtectedLayout() {
+  const { user, hasAdminAccess, isLoading, logout } = useAuth();
+  const location = useLocation();
+
+  if (isLoading) {
+    return <main className="auth-page" aria-live="polite">Checking your sign-in status…</main>;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (!hasAdminAccess) {
+    return (
+      <main className="auth-page">
+        <section className="card auth-card">
+          <h1>Access denied</h1>
+          <p>Your account does not have permission to access ShopAdmin.</p>
+          <button type="button" className="btn secondary" onClick={logout}>Sign out</button>
+        </section>
+      </main>
+    );
+  }
+
+  return <Layout><Outlet /></Layout>;
+}
 
 export default function App() {
   return (
-    <Layout>
-      <Routes>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route element={<ProtectedLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/categories" element={<Categories />} />
         <Route path="/products" element={<Products />} />
@@ -34,7 +64,7 @@ export default function App() {
         <Route path="/health" element={<Health />} />
         <Route path="/404" element={<NotFound />} />
         <Route path="*" element={<Navigate to="/404" replace />} />
-      </Routes>
-    </Layout>
+      </Route>
+    </Routes>
   );
 }

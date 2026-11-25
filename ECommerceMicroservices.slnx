@@ -35,10 +35,4 @@
     <Project Path="src/DotNet/Promotion.Service/Promotion.Domain/Promotion.Domain.csproj" />
     <Project Path="src/DotNet/Promotion.Service/Promotion.Infrastructure/Promotion.Infrastructure.csproj" />
   </Folder>
-  <Folder Name="/src/DotNet/Review.Service/">
-    <Project Path="src/DotNet/Review.Service/Review.API/Review.API.csproj" />
-    <Project Path="src/DotNet/Review.Service/Review.Application/Review.Application.csproj" />
-    <Project Path="src/DotNet/Review.Service/Review.Domain/Review.Domain.csproj" />
-    <Project Path="src/DotNet/Review.Service/Review.Infrastructure/Review.Infrastructure.csproj" />
-  </Folder>
 </Solution>
