@@ -1,3 +1,6 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using ProductCatalog.Application;
 using ProductCatalog.API.Controllers;
 using ProductCatalog.Infrastructure;
@@ -5,9 +8,57 @@ using Microsoft.AspNetCore.Mvc.ApplicationParts;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var authority = builder.Configuration["Authentication:Authority"];
+var audience = builder.Configuration["Authentication:Audience"];
+
+if (!Uri.TryCreate(authority, UriKind.Absolute, out var authorityUri)
+    || (authorityUri.Scheme != Uri.UriSchemeHttp && authorityUri.Scheme != Uri.UriSchemeHttps))
+{
+    throw new InvalidOperationException("Authentication:Authority must be an absolute HTTP or HTTPS URL.");
+}
+
+if (!builder.Environment.IsDevelopment() && authorityUri.Scheme != Uri.UriSchemeHttps)
+{
+    throw new InvalidOperationException("Authentication:Authority must use HTTPS outside Development.");
+}
+
+if (string.IsNullOrWhiteSpace(audience))
+{
+    throw new InvalidOperationException("Authentication:Audience must be configured.");
+}
+
 // Add services to the container.
 var connectionString = builder.Configuration.GetConnectionString("ProductCatalogDb")
     ?? throw new InvalidOperationException("Connection string 'ProductCatalogDb' not found.");
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.Authority = authorityUri.ToString();
+        options.Audience = audience;
+        options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateAudience = true,
+            NameClaimType = "name",
+            RoleClaimType = "role"
+        };
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("catalog-read", policy =>
+        policy.RequireAuthenticatedUser()
+            .RequireAssertion(context => HasScope(context.User, "product.read"))
+            .RequireRole("Admin", "SalesAdmin", "SystemAdmin"));
+
+    options.AddPolicy("catalog-write", policy =>
+        policy.RequireAuthenticatedUser()
+            .RequireAssertion(context => HasScope(context.User, "product.write"))
+            .RequireRole("Admin", "SalesAdmin", "SystemAdmin"));
+});
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
@@ -28,13 +79,20 @@ builder.Services
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseHttpsRedirection();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
-
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+static bool HasScope(ClaimsPrincipal user, string requiredScope) =>
+    user.FindAll("scope")
+        .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        .Contains(requiredScope, StringComparer.Ordinal);

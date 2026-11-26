@@ -198,18 +198,18 @@
           }
         }
       },
-      "EFCore.NamingConventions/6.0.0": {
+      "EFCore.NamingConventions/10.0.0": {
         "type": "package",
         "dependencies": {
-          "Microsoft.EntityFrameworkCore": "6.0.0",
-          "Microsoft.EntityFrameworkCore.Relational": "6.0.0",
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "6.0.0"
+          "Microsoft.EntityFrameworkCore": "[10.0.1, 11.0.0)",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.1, 11.0.0)",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.1"
         },
         "compile": {
-          "lib/net6.0/EFCore.NamingConventions.dll": {}
+          "lib/net10.0/EFCore.NamingConventions.dll": {}
         },
         "runtime": {
-          "lib/net6.0/EFCore.NamingConventions.dll": {}
+          "lib/net10.0/EFCore.NamingConventions.dll": {}
         }
       },
       "Elasticsearch.Net/7.17.5": {
@@ -3277,16 +3277,16 @@
         "lib/netstandard2.1/DnsClient.xml"
       ]
     },
-    "EFCore.NamingConventions/6.0.0": {
-      "sha512": "ij0Z59hA3hattuY+FFmfGhJwLmSw8uz/+01lMRnD5YOYJM7hN7JJUZ92U3rZL6nTJQL5xOf7Rt39zdeNSloImw==",
+    "EFCore.NamingConventions/10.0.0": {
+      "sha512": "gEJLy60tsQaPT69vkNFtyYKd2WcBcPB71vE2IKqAuJfP4UrC3gh4DAMR9+TpUpxGCQyRQ3IOO4SzIb+KfjTw6Q==",
       "type": "package",
-      "path": "efcore.namingconventions/6.0.0",
+      "path": "efcore.namingconventions/10.0.0",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
-        "efcore.namingconventions.6.0.0.nupkg.sha512",
+        "efcore.namingconventions.10.0.0.nupkg.sha512",
         "efcore.namingconventions.nuspec",
-        "lib/net6.0/EFCore.NamingConventions.dll"
+        "lib/net10.0/EFCore.NamingConventions.dll"
       ]
     },
     "Elasticsearch.Net/7.17.5": {
@@ -7299,7 +7299,10 @@
   "projectFileDependencyGroups": {
     "net10.0": [
       "BuildingBlocks.Infrastructure >= 1.0.0",
+      "EFCore.NamingConventions >= 10.0.0",
+      "Microsoft.EntityFrameworkCore >= 10.0.12",
       "Microsoft.EntityFrameworkCore.Design >= 10.0.12",
+      "Microsoft.EntityFrameworkCore.Relational >= 10.0.12",
       "Npgsql.EntityFrameworkCore.PostgreSQL >= 10.0.3",
       "ProductCatalog.Application >= 1.0.0",
       "ProductCatalog.Domain >= 1.0.0"
@@ -7367,9 +7370,21 @@
         "framework": "net10.0",
         "targetAlias": "net10.0",
         "dependencies": {
+          "EFCore.NamingConventions": {
+            "target": "Package",
+            "version": "[10.0.0, )"
+          },
+          "Microsoft.EntityFrameworkCore": {
+            "target": "Package",
+            "version": "[10.0.12, )"
+          },
           "Microsoft.EntityFrameworkCore.Design": {
             "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
             "suppressParent": "All",
+            "target": "Package",
+            "version": "[10.0.12, )"
+          },
+          "Microsoft.EntityFrameworkCore.Relational": {
             "target": "Package",
             "version": "[10.0.12, )"
           },
@@ -7679,6 +7694,26 @@
       "warningLevel": 1,
       "message": "Package 'Apache.Avro' 1.10.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-868x-rg4c-cjqg",
       "libraryId": "Apache.Avro",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "warningLevel": 1,
+      "message": "Package 'AutoMapper' 16.2.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-6vhm-j9h7-f9gh",
+      "libraryId": "AutoMapper",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "warningLevel": 1,
+      "message": "Package 'AutoMapper' 16.2.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-gpwp-5797-mjff",
+      "libraryId": "AutoMapper",
       "targetGraphs": [
         "net10.0"
       ]

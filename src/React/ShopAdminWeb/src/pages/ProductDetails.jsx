@@ -1,58 +1,134 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useCatalog } from '../store/catalog.jsx';
 import Badge from '../components/Badge.jsx';
 
 export default function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { getProduct, categoryName, addOption, removeOption, addOptionValue, removeOptionValue, updateStock } = useCatalog();
+  const {
+    getProduct,
+    loadProductById,
+    categoryName,
+    flatCategories,
+    updateProduct,
+    addOption,
+    updateOption,
+    removeOption,
+    addOptionValue,
+    updateOptionValue,
+    removeOptionValue,
+    isLoading,
+    loadError,
+  } = useCatalog();
   const product = getProduct(id);
+  const [detailLoading, setDetailLoading] = useState(true);
+  const [form, setForm] = useState({ name: '', slug: '', categoryId: '', description: '' });
   const [optionName, setOptionName] = useState('');
+  const [optionDrafts, setOptionDrafts] = useState({});
   const [valueInputs, setValueInputs] = useState({});
+  const [valueDrafts, setValueDrafts] = useState({});
   const [error, setError] = useState('');
-  const [stockDraft, setStockDraft] = useState('');
-  const [stockSaved, setStockSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (product) setStockDraft(String(product.stock ?? 0));
-  }, [product?.id, product?.stock]);
+    if (isLoading) return;
+    if (product) {
+      setDetailLoading(false);
+      return;
+    }
+
+    let active = true;
+    setDetailLoading(true);
+    loadProductById(id)
+      .catch((cause) => {
+        if (active) {
+          setError(cause instanceof Error ? cause.message : 'Could not load product.');
+        }
+      })
+      .finally(() => {
+        if (active) setDetailLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [id, isLoading, loadProductById, product]);
+
+  useEffect(() => {
+    if (!product) return;
+    setForm({
+      name: product.name,
+      slug: product.slug,
+      categoryId: product.categoryId,
+      description: product.description ?? '',
+    });
+  }, [product?.id, product?.name, product?.slug, product?.categoryId, product?.description]);
+
+  const runMutation = async (action) => {
+    setError('');
+    setIsSaving(true);
+    try {
+      await action();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The catalog update failed.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const saveProduct = () => runMutation(async () => {
+    await updateProduct(product.id, {
+      name: form.name.trim(),
+      slug: form.slug.trim(),
+      categoryId: form.categoryId,
+      description: form.description.trim() || null,
+    });
+  });
+
+  const createOption = () => runMutation(async () => {
+    await addOption(product.id, optionName);
+    setOptionName('');
+  });
+
+  const saveOption = (option) => runMutation(() =>
+    updateOption(product.id, option.id, optionDrafts[option.id] ?? option.name));
+
+  const deleteOption = (option) => {
+    if (!window.confirm(`Remove option "${option.name}" and its values?`)) return;
+    return runMutation(() => removeOption(product.id, option.id));
+  };
+
+  const createValue = (optionId) => runMutation(async () => {
+    const value = valueInputs[optionId] ?? '';
+    await addOptionValue(product.id, optionId, value);
+    setValueInputs((state) => ({ ...state, [optionId]: '' }));
+  });
+
+  const saveValue = (option, value) => runMutation(() =>
+    updateOptionValue(
+      product.id,
+      option.id,
+      value.id,
+      valueDrafts[value.id] ?? value.value,
+    ));
+
+  const deleteValue = (option, value) => runMutation(() =>
+    removeOptionValue(product.id, option.id, value.id));
+
+  if (isLoading || detailLoading) {
+    return <div className="card" role="status">Loading product…</div>;
+  }
 
   if (!product) {
     return (
       <div className="card" style={{ textAlign: 'center', padding: 48 }}>
-        <h2 style={{ margin: 0 }}>Product not found</h2>
-        <p style={{ color: '#64748B' }}>It may have been removed.</p>
-        <Link to="/products"><button className="btn primary">Back to Products</button></Link>
+        <h2 style={{ margin: 0 }}>{loadError || error ? 'Could not load product' : 'Product not found'}</h2>
+        <p role={loadError || error ? 'alert' : undefined} style={{ color: '#64748B' }}>
+          {error || loadError || 'It may have been removed.'}
+        </p>
+        <button className="btn primary" onClick={() => navigate('/products')}>Back to Products</button>
       </div>
     );
   }
-
-  const createOption = () => {
-    setError('');
-    try {
-      addOption(product.id, optionName);
-      setOptionName('');
-    } catch (e) { setError(e.message); }
-  };
-
-  const createValue = (optionId) => {
-    setError('');
-    try {
-      const v = valueInputs[optionId] ?? '';
-      addOptionValue(product.id, optionId, v);
-      setValueInputs((s) => ({ ...s, [optionId]: '' }));
-    } catch (e) { setError(e.message); }
-  };
-
-  const saveStock = () => {
-    setError('');
-    try {
-      updateStock(product.id, stockDraft);
-      setStockSaved(true);
-      setTimeout(() => setStockSaved(false), 1500);
-    } catch (e) { setError(e.message); }
-  };
 
   return (
     <>
@@ -61,7 +137,8 @@ export default function ProductDetails() {
         <span style={{ flex: 1 }} />
         <button className="btn primary" onClick={() => navigate('/products/new')}>+ New Product</button>
       </div>
-      {error && <div className="card" style={{ borderColor: '#EF4444', color: '#991B1B', marginBottom: 12 }}>{error}</div>}
+      {loadError && <div className="card" role="alert" style={{ color: '#991B1B', marginBottom: 12 }}>{loadError}</div>}
+      {error && <div className="card" role="alert" style={{ borderColor: '#EF4444', color: '#991B1B', marginBottom: 12 }}>{error}</div>}
       <div className="card" style={{ marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <h3 style={{ margin: 0 }}>{product.name}</h3>
@@ -73,59 +150,79 @@ export default function ProductDetails() {
         <p style={{ marginBottom: 0 }}>{product.description || 'No description.'}</p>
       </div>
       <div className="card" style={{ marginBottom: 16 }}>
-        <h3>Stock</h3>
-        <p style={{ fontSize: 13, color: '#64748B', marginTop: 0 }}>
-          Current on-hand quantity. Stock of 0 shows as out of stock, under 20 shows as low.
-        </p>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <input
-            type="number"
-            min={0}
-            step={1}
-            value={stockDraft}
-            onChange={(e) => setStockDraft(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') saveStock(); }}
-            style={{ width: 140 }}
-          />
-          <button className="btn primary" onClick={saveStock}>Update Stock</button>
-          {stockSaved && <span style={{ fontSize: 13, color: '#166534' }}>Stock updated to {product.stock}.</span>}
+        <h3>Product information</h3>
+        <div className="form-grid">
+          <label className="field">Product name*<input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
+          <label className="field">Slug*<input value={form.slug} onChange={(event) => setForm({ ...form, slug: event.target.value })} /></label>
+          <label className="field">Category*<select value={form.categoryId} onChange={(event) => setForm({ ...form, categoryId: event.target.value })}>
+            {flatCategories.map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}
+          </select></label>
+          <label className="field">Description<textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
         </div>
+        <button className="btn primary" onClick={saveProduct} disabled={isSaving || isLoading || !flatCategories.length}>
+          {isSaving ? 'Saving…' : 'Save Product'}
+        </button>
       </div>
       <div className="card" style={{ marginBottom: 16 }}>
-        <h3>Create ProductOption</h3>
+        <h3>Create Product Option</h3>
         <p style={{ fontSize: 13, color: '#64748B', marginTop: 0 }}>
-          Mirrors <code className="mono">Product.AddOption(name)</code> → <code className="mono">ProductOption.Create(productId, name)</code>.
+          Add up to three options. Values are managed separately for each option.
         </p>
         <div style={{ display: 'flex', gap: 8 }}>
-          <input style={{ flex: 1 }} placeholder="Option name — e.g. Color, Size" value={optionName} onChange={(e) => setOptionName(e.target.value)} />
-          <button className="btn primary" onClick={createOption}>Add Option</button>
+          <input
+            style={{ flex: 1 }}
+            placeholder="Option name — e.g. Color, Size"
+            value={optionName}
+            onChange={(event) => setOptionName(event.target.value)}
+            disabled={product.options.length >= 3 || isSaving}
+          />
+          <button className="btn primary" onClick={createOption} disabled={product.options.length >= 3 || isSaving}>
+            Add Option
+          </button>
         </div>
+        <div style={{ fontSize: 12, color: '#64748B', marginTop: 6 }}>{product.options.length} of 3 options</div>
       </div>
       <h3 style={{ margin: '8px 0 12px' }}>Options ({product.options.length})</h3>
       <div className="grid">
-        {product.options.map((opt) => (
-          <div key={opt.id} className="card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <strong>{opt.name}</strong>
-              <button className="btn ghost small" onClick={() => { if (window.confirm(`Remove option "${opt.name}" and its values?`)) removeOption(product.id, opt.id); }}>Remove option</button>
+        {product.options.map((option) => (
+          <div key={option.id} className="card">
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input
+                style={{ flex: 1 }}
+                aria-label={`Option name for ${option.name}`}
+                value={optionDrafts[option.id] ?? option.name}
+                onChange={(event) => setOptionDrafts((state) => ({ ...state, [option.id]: event.target.value }))}
+                disabled={isSaving}
+              />
+              <button className="btn secondary small" onClick={() => saveOption(option)} disabled={isSaving}>Save name</button>
+              <button className="btn ghost small" onClick={() => deleteOption(option)} disabled={isSaving}>Remove</button>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '10px 0' }}>
-              {opt.values.map((v) => (
-                <span key={v.id} className="badge neutral" style={{ textTransform: 'none', fontSize: 13 }}>
-                  {v.value} <button onClick={() => removeOptionValue(product.id, opt.id, v.id)} style={{ border: 0, background: 'transparent', cursor: 'pointer' }} title="Remove value">✕</button>
-                </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, margin: '10px 0' }}>
+              {option.values.map((value) => (
+                <div key={value.id} style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    style={{ flex: 1 }}
+                    aria-label={`Value for ${option.name}`}
+                    value={valueDrafts[value.id] ?? value.value}
+                    onChange={(event) => setValueDrafts((state) => ({ ...state, [value.id]: event.target.value }))}
+                    disabled={isSaving}
+                  />
+                  <button className="btn secondary small" onClick={() => saveValue(option, value)} disabled={isSaving}>Save</button>
+                  <button className="btn ghost small" onClick={() => deleteValue(option, value)} disabled={isSaving}>Remove</button>
+                </div>
               ))}
-              {!opt.values.length && <span style={{ fontSize: 13, color: '#64748B' }}>No values yet — add the first one below.</span>}
+              {!option.values.length && <span style={{ fontSize: 13, color: '#64748B' }}>No values yet.</span>}
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <input
                 style={{ flex: 1 }}
-                placeholder={`New value for ${opt.name} — e.g. Black`}
-                value={valueInputs[opt.id] ?? ''}
-                onChange={(e) => setValueInputs((s) => ({ ...s, [opt.id]: e.target.value }))}
-                onKeyDown={(e) => { if (e.key === 'Enter') createValue(opt.id); }}
+                placeholder={`New value for ${option.name}`}
+                value={valueInputs[option.id] ?? ''}
+                onChange={(event) => setValueInputs((state) => ({ ...state, [option.id]: event.target.value }))}
+                onKeyDown={(event) => { if (event.key === 'Enter') createValue(option.id); }}
+                disabled={isSaving}
               />
-              <button className="btn secondary small" style={{ height: 40 }} onClick={() => createValue(opt.id)}>Add Value</button>
+              <button className="btn secondary small" onClick={() => createValue(option.id)} disabled={isSaving}>Add Value</button>
             </div>
           </div>
         ))}

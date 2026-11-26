@@ -4,8 +4,9 @@ The single HTTP entry point in front of the CommerceHub services. It validates t
 issued by the identity server, decides whether the caller is allowed to make the request, forwards
 the request to the right service, and passes on who the caller is.
 
-The services behind it authenticate nobody, so **nothing should call them directly.** Anything that
-reaches a service without going through here arrives with no verified identity at all.
+ProductCatalog validates the forwarded access token itself as well as being protected by gateway
+policies. Other downstream services must add their own token validation before being exposed to
+direct traffic.
 
 Built on [YARP](https://github.com/dotnet/yarp) 2.3.0, with token validation by OpenIddict 7.7.1
 against the identity server's published signing keys.
@@ -73,7 +74,9 @@ request to an unlisted path gets a `404`; a known path with a method the route d
 | Gateway path | Methods | Forwards to | Policy | Required scope | Also requires a role |
 |---|---|---|---|---|---|
 | `/api/categories/**` | `GET`, `HEAD` | Product catalog `:5209` | *none* — anonymous | — | — |
-| `/api/categories/**` | `POST`, `PUT`, `PATCH`, `DELETE` | Product catalog `:5209` | `catalog-write` | `product.write` | `SalesAdmin` or `SystemAdmin` |
+| `/api/categories/**` | `POST`, `PUT`, `PATCH`, `DELETE` | Product catalog `:5209` | `catalog-write` | `product.write` (service) | `Admin`, `SalesAdmin` or `SystemAdmin` (gateway and service) |
+| `/api/products/**` | `GET`, `HEAD` | Product catalog `:5209` | `catalog-read` | `product.read` (service) | `Admin`, `SalesAdmin` or `SystemAdmin` (gateway and service) |
+| `/api/products/**` | `POST`, `PUT`, `PATCH`, `DELETE` | Product catalog `:5209` | `catalog-write` | `product.write` (service) | `Admin`, `SalesAdmin` or `SystemAdmin` (gateway and service) |
 | `/api/orders/**` | `GET`, `HEAD` | Order `:5141` | `order-read` | `order.read` | — |
 | `/api/orders/**` | `POST`, `PUT`, `PATCH`, `DELETE` | Order `:5141` | `order-write` | `order.write` | — |
 | `/api/inventory/**` | `GET`, `HEAD` | Inventory `:5233` | `inventory-read` | `inventory.read` | — |
@@ -91,10 +94,10 @@ request to an unlisted path gets a `404`; a known path with a method the route d
 
 Four things worth stating plainly:
 
-- **Browsing the catalog is anonymous.** A storefront visitor has no token until they sign in, so a
-  `GET` behind a policy would make the shop front page unusable for every logged-out visitor. The
-  `catalog-read` policy exists and is registered, but no route uses it; the `product.read` scope is
-  for a caller that has one, not for the general case.
+- **Category browsing is anonymous.** Product reads are restricted to catalog administrators because
+  the admin list includes draft and inactive products. Storefront product reads should use a
+  customer-facing API that filters unpublished products. Catalog writes require an authenticated
+  `Admin`, `SalesAdmin` or `SystemAdmin` role.
 - **`/api/auth/**` is anonymous at the gateway on purpose.** One route covers both the endpoints that
   must work before anyone has a token (register, forgot/reset password) and the ones that must not
   work without one (profile, change password), and the identity server draws that line itself, on
@@ -108,6 +111,13 @@ Four things worth stating plainly:
   it has any token, and it is the credential exchange itself — there is nothing to authenticate yet.
   The identity server applies its own authentication to the endpoints behind it. What the gateway
   adds there is a tighter rate limit and a log line.
+- **ProductCatalog validates tokens independently.** It trusts only access tokens issued by the
+  configured identity authority for audience `commercehub-api`. Product reads require `product.read`
+  and a catalog-admin role; mutations require `product.write` and the same role. Category reads and
+  health checks remain anonymous. Configure `Authentication:Authority` and `Authentication:Audience`
+  for each deployment; the local authority is `http://localhost:5063/`. This currently covers
+  user-delegated access tokens, not client-credentials tokens. ProductCatalog derives the caller
+  only from its validated bearer token and does not trust identity headers from the gateway.
 
 ### Roles
 
@@ -315,10 +325,11 @@ and every protected policy refuses a token whose `status` claim is present and n
 with no `status` claim at all is allowed, because that is the shape of a client-credentials token:
 there is no user behind it, so there is no account to suspend.
 
-### Identity headers
+### Identity headers for legacy downstream services
 
-The services behind the gateway read the caller's identity from headers, so the gateway writes them
-from the **validated** principal — never from a request header the caller chose:
+Legacy services behind the gateway read the caller's identity from headers, so the gateway writes
+them from the **validated** principal — never from a request header the caller chose. ProductCatalog
+is different: it validates the forwarded access token itself and ignores these identity headers.
 
 | Header | Claim | Notes |
 |---|---|---|

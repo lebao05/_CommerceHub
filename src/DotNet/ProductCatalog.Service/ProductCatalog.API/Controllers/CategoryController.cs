@@ -1,33 +1,40 @@
-using BuildingBlocks.Infrastructure.Responses;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProductCatalog.Application.Commands;
 using ProductCatalog.Application.Queries;
+using ProductCatalog.API.Contracts;
 
 namespace ProductCatalog.API.Controllers;
 
 [ApiController]
 [Route("api/categories")]
 [Produces("application/json")]
-public sealed class CategoryController(IMediator mediator) : ControllerBase
+public sealed class CategoryController : ApiController
 {
-    [HttpGet]
-    [ProducesResponseType(typeof(List<CategoryDto>), StatusCodes.Status200OK)]
-    public async Task<IResult> GetAll(CancellationToken cancellationToken)
+    public CategoryController(ISender sender) : base(sender)
     {
-        var result = await mediator.Send(new GetAllCategoriesQuery(), cancellationToken);
-        return result.ToHttpResult();
+    }
+
+    [HttpGet]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(List<CategoryDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    {
+        var result = await _sender.Send(new GetAllCategoriesQuery(), cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : HandleFailure(result);
     }
 
     [HttpPost]
+    [Authorize(Policy = "catalog-write")]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IResult> Create(
+    public async Task<IActionResult> Create(
         CreateCategoryRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(
+        var result = await _sender.Send(
             new CreateCategoryCommandTx(
                 request.Name,
                 request.ParentId,
@@ -35,20 +42,22 @@ public sealed class CategoryController(IMediator mediator) : ControllerBase
                 request.IsActive),
             cancellationToken);
 
-        return result.ToHttpResult(categoryId =>
-            Results.Created($"/api/categories/{categoryId}", new { id = categoryId }));
+        return result.IsSuccess
+            ? Created($"/api/categories/{result.Value}", new { id = result.Value })
+            : HandleFailure(result);
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = "catalog-write")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IResult> Update(
+    public async Task<IActionResult> Update(
         Guid id,
         UpdateCategoryRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(
+        var result = await _sender.Send(
             new UpdateCategoryCommandTx(
                 id,
                 request.Name,
@@ -56,29 +65,17 @@ public sealed class CategoryController(IMediator mediator) : ControllerBase
                 request.IsActive),
             cancellationToken);
 
-        return result.ToHttpResult();
+        return result.IsSuccess ? NoContent() : HandleFailure(result);
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = "catalog-write")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IResult> Delete(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new DeleteCategoryCommandTx(id), cancellationToken);
-        return result.ToHttpResult();
+        var result = await _sender.Send(new DeleteCategoryCommandTx(id), cancellationToken);
+        return result.IsSuccess ? NoContent() : HandleFailure(result);
     }
 }
-
-/// <summary>Request body for creating a category.</summary>
-public sealed record CreateCategoryRequest(
-    string Name,
-    Guid? ParentId,
-    string? Description,
-    bool IsActive = true);
-
-/// <summary>Request body for updating a category.</summary>
-public sealed record UpdateCategoryRequest(
-    string Name,
-    string? Description,
-    bool IsActive);

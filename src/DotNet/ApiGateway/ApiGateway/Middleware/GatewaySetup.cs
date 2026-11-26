@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using ApiGateway.Config;
 using ApiGateway.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -31,6 +32,12 @@ public static class GatewaySetup
         builder.Services.AddAuthorization(options =>
         {
             options.AddPolicy("authPolicy", policy => { policy.RequireAuthenticatedUser(); });
+            options.AddPolicy("catalog-read", policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireAssertion(context => HasCatalogAdminRole(context.User)));
+            options.AddPolicy("catalog-write", policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireAssertion(context => HasCatalogAdminRole(context.User)));
         });
 
         builder.Services.AddAuthentication(options =>
@@ -120,4 +127,9 @@ public static class GatewaySetup
         app.UseGatewayEndpoints();
         app.UseYarp();
     }
+
+    private static bool HasCatalogAdminRole(ClaimsPrincipal user) =>
+        user.Claims.Any(claim =>
+            (claim.Type == "role" || claim.Type == ClaimTypes.Role) &&
+            (claim.Value == "Admin" || claim.Value == "SalesAdmin" || claim.Value == "SystemAdmin"));
 }

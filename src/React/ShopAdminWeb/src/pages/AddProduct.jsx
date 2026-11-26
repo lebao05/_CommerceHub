@@ -1,18 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCatalog, slugify } from '../store/catalog.jsx';
 
 export default function AddProduct() {
-  const { flatCategories, slugExists, addProductWithOptions } = useCatalog();
+  const { flatCategories, slugExists, addProductWithOptions, isLoading, loadError } = useCatalog();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
   const [categoryId, setCategoryId] = useState(flatCategories[0]?.id ?? '');
   const [description, setDescription] = useState('');
-  const [stock, setStock] = useState('0');
   const [options, setOptions] = useState([{ name: '', values: [{ value: '' }] }]);
   const [error, setError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (!categoryId && flatCategories.length) setCategoryId(flatCategories[0].id);
+  }, [categoryId, flatCategories]);
 
   const onName = (v) => {
     setName(v);
@@ -26,19 +30,22 @@ export default function AddProduct() {
   const setValue = (i, j, v) => setOptions((o) => o.map((row, x) => (x === i ? { ...row, values: row.values.map((c, y) => (y === j ? { value: v } : c)) } : row)));
   const removeValueRow = (i, j) => setOptions((o) => o.map((row, x) => (x === i ? { ...row, values: row.values.filter((_, y) => y !== j) } : row)));
 
-  const submit = (publish) => {
+  const submit = async () => {
     setError('');
+    setIsSaving(true);
     try {
       const trimmedOptions = options
         .filter((o) => o.name.trim())
         .map((o) => ({ name: o.name, values: o.values.filter((v) => v.value.trim()) }));
-      const product = addProductWithOptions({
-        name, slug: slug.trim(), categoryId, description, stock,
+      const created = await addProductWithOptions({
+        name, slug: slug.trim(), categoryId, description,
         options: trimmedOptions,
       });
-      navigate(`/products/${product.id}${publish ? '' : ''}`, { replace: false });
+      navigate(`/products/${created.id}`, { replace: false });
     } catch (e) {
       setError(e.message);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -49,6 +56,7 @@ export default function AddProduct() {
       <div className="toolbar">
         <button className="btn ghost" onClick={() => navigate('/products')}>← Back to Products</button>
       </div>
+      {loadError && <div className="card" role="alert" style={{ color: '#991B1B', marginBottom: 12 }}>{loadError}</div>}
       {error && <div className="card" style={{ borderColor: '#EF4444', color: '#991B1B', marginBottom: 12 }}>{error}</div>}
       <div className="grid two">
         <div className="card">
@@ -64,9 +72,8 @@ export default function AddProduct() {
               {flatCategories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select></label>
             <label className="field">Description<textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Full product description…" /></label>
-            <label className="field">Initial stock<input type="number" min={0} step={1} value={stock} onChange={(e) => setStock(e.target.value)} placeholder="0" /></label>
             <div style={{ fontSize: 13, color: '#64748B' }}>
-              Status on creation: <strong>Draft</strong> · mirrors <code className="mono">Product.Create</code> (Name, Slug, CategoryId, Description).
+              Products are created in <strong>Draft</strong> status.
             </div>
           </div>
         </div>
@@ -92,11 +99,12 @@ export default function AddProduct() {
               </div>
             </div>
           ))}
-          <button className="btn secondary" onClick={addOptionRow}>+ Add option</button>
+          <button className="btn secondary" onClick={addOptionRow} disabled={options.length >= 3}>+ Add option ({options.length}/3)</button>
           <div className="form-row">
             <button className="btn ghost" onClick={() => navigate('/products')}>Cancel</button>
-            <button className="btn secondary" onClick={() => submit(false)}>Save Draft</button>
-            <button className="btn primary" onClick={() => submit(true)}>Create Product</button>
+            <button className="btn primary" onClick={submit} disabled={isSaving || isLoading || !flatCategories.length}>
+              {isSaving ? 'Creating…' : 'Create Product'}
+            </button>
           </div>
         </div>
       </div>

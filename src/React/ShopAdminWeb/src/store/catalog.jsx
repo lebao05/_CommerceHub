@@ -1,174 +1,257 @@
-import { createContext, useContext, useMemo, useState } from 'react';
-import { products as seedProducts, categories as seedCategories } from '../data/mock.js';
-
-function slugify(name) {
-  return name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-}
-
-function flattenCategories(nodes, prefix = '') {
-  const out = [];
-  for (const n of nodes) {
-    const label = prefix ? `${prefix} / ${n.name}` : n.name;
-    out.push({ id: n.id, label, slug: n.slug });
-    if (n.children?.length) out.push(...flattenCategories(n.children, label));
-  }
-  return out;
-}
-
-// Enrich seed table rows into domain-shaped products with options + values.
-function enrichSeeds() {
-  const byCategory = {
-    p1: 'cat-headphones',
-    p2: 'cat-smartwatches',
-    p3: 'cat-outdoor',
-    p4: 'cat-lamps',
-    p5: 'cat-home',
-    p6: 'cat-electronics',
-  };
-  return seedProducts.map((p) => ({
-    id: p.id,
-    name: p.name,
-    slug: slugify(p.name),
-    categoryId: byCategory[p.id] ?? 'cat-electronics',
-    description: `${p.name} — mockup description. Replace with full product copy.`,
-    status: p.status,
-    featured: p.featured,
-    sku: p.sku,
-    price: p.price,
-    seller: p.seller,
-    stock: p.stock ?? 0,
-    options: p.id === 'p1' ? [
-      { id: 'opt-p1-color', name: 'Color', values: [
-        { id: 'val-p1-black', value: 'Black' },
-        { id: 'val-p1-white', value: 'White' },
-      ]},
-      { id: 'opt-p1-size', name: 'Size', values: [
-        { id: 'val-p1-s', value: 'S' },
-        { id: 'val-p1-m', value: 'M' },
-      ]},
-    ] : p.id === 'p2' ? [
-      { id: 'opt-p2-strap', name: 'Strap', values: [
-        { id: 'val-p2-sport', value: 'Sport' },
-        { id: 'val-p2-leather', value: 'Leather' },
-      ]},
-    ] : [],
-  }));
-}
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../contexts/AuthContext.jsx';
+import { catalogService } from '../services/catalog.service.js';
 
 const CatalogContext = createContext(null);
 
+export function slugify(name) {
+  return name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+}
+
+function normalizeProduct(product) {
+  return {
+    ...product,
+    featured: product.isFeatured,
+    options: product.options ?? [],
+  };
+}
+
+function buildCategoryTree(records, products) {
+  const nodes = records.map((category) => ({
+    ...category,
+    slug: slugify(category.name),
+    count: products.filter((product) => product.categoryId === category.id).length,
+    active: category.isActive,
+    children: [],
+  }));
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const roots = [];
+
+  for (const node of nodes) {
+    const parent = node.parentId ? byId.get(node.parentId) : null;
+    if (parent) parent.children.push(node);
+    else roots.push(node);
+  }
+
+  return roots;
+}
+
+function flattenCategories(nodes, prefix = '') {
+  const result = [];
+  for (const node of nodes) {
+    const label = prefix ? `${prefix} / ${node.name}` : node.name;
+    result.push({ id: node.id, label, slug: node.slug });
+    result.push(...flattenCategories(node.children, label));
+  }
+  return result;
+}
+
 export function CatalogProvider({ children }) {
-  const [products, setProducts] = useState(() => enrichSeeds());
-  const flatCategories = useMemo(() => flattenCategories(seedCategories), []);
+  const {
+    isAuthenticated,
+    hasAdminAccess,
+    isLoading: isAuthLoading,
+  } = useAuth();
+  const [products, setProducts] = useState([]);
+  const [categoryRecords, setCategoryRecords] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
-  const categoryName = (id) => flatCategories.find((c) => c.id === id)?.label ?? id;
-  const slugExists = (slug, ignoreId) =>
-    products.some((p) => p.slug === slug && p.id !== ignoreId);
+  const refreshCatalog = useCallback(async (showLoading = true) => {
+    if (showLoading) setIsLoading(true);
+    try {
+      const [productRecords, categories] = await Promise.all([
+        catalogService.getProducts(),
+        catalogService.getCategories(),
+      ]);
+      setProducts(productRecords.map(normalizeProduct));
+      setCategoryRecords(categories);
+      setLoadError('');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not load catalog data.';
+      setLoadError(message);
+      throw error;
+    } finally {
+      if (showLoading) setIsLoading(false);
+    }
+  }, []);
 
-  const addProduct = ({ name, slug, categoryId, description, stock }) => {
-    const cleanSlug = (slug || '').trim() || slugify(name);
-    if (!name.trim()) throw new Error('Product name is required.');
+  useEffect(() => {
+    if (isAuthLoading) return;
+    if (!isAuthenticated || !hasAdminAccess) {
+      setIsLoading(false);
+      return;
+    }
+    refreshCatalog().catch(() => {});
+  }, [hasAdminAccess, isAuthLoading, isAuthenticated, refreshCatalog]);
+
+  const categories = useMemo(
+    () => buildCategoryTree(categoryRecords, products),
+    [categoryRecords, products],
+  );
+  const flatCategories = useMemo(() => flattenCategories(categories), [categories]);
+  const categoryName = useCallback(
+    (id) => flatCategories.find((category) => category.id === id)?.label ?? id,
+    [flatCategories],
+  );
+  const slugExists = useCallback(
+    (slug, ignoreId) => products.some((product) => product.slug === slug && product.id !== ignoreId),
+    [products],
+  );
+  const getProduct = useCallback(
+    (id) => products.find((product) => product.id === id),
+    [products],
+  );
+  const loadProductById = useCallback(async (id) => {
+    const product = normalizeProduct(await catalogService.getProduct(id));
+    setProducts((current) => [
+      product,
+      ...current.filter((item) => item.id !== product.id),
+    ]);
+    return product;
+  }, []);
+
+  const addProductWithOptions = async ({ name, slug, categoryId, description, options }) => {
+    const cleanName = name.trim();
+    const cleanSlug = (slug || '').trim() || slugify(cleanName);
+    if (!cleanName) throw new Error('Product name is required.');
     if (!cleanSlug) throw new Error('Product slug is required.');
     if (slugExists(cleanSlug)) throw new Error('A product with the same slug already exists.');
-    if (!flatCategories.some((c) => c.id === categoryId)) throw new Error('The specified category was not found.');
-    const qty = stock === undefined || stock === '' ? 0 : Number(stock);
-    if (!Number.isInteger(qty)) throw new Error('Stock must be a whole number.');
-    if (qty < 0) throw new Error('Stock cannot be negative.');
-    const product = {
-      id: `p-${Date.now()}`,
-      name: name.trim(),
+    if (!flatCategories.some((category) => category.id === categoryId)) {
+      throw new Error('The specified category was not found.');
+    }
+
+    const requestedOptions = options.filter((option) => option.name.trim());
+    if (requestedOptions.length > 3) {
+      throw new Error('A product can have at most three options.');
+    }
+
+    const createdProduct = await catalogService.createProduct({
+      name: cleanName,
       slug: cleanSlug,
       categoryId,
-      description: description?.trim() || '',
-      status: 'Draft',
-      featured: false,
-      stock: qty,
-      options: [],
-    };
-    setProducts((prev) => [product, ...prev]);
-    return product;
-  };
-
-  const addProductWithOptions = ({ name, slug, categoryId, description, stock, options }) => {
-    const product = addProduct({ name, slug, categoryId, description, stock });
-    if (options?.length) {
-      setProducts((prev) => prev.map((p) => {
-        if (p.id !== product.id) return p;
-        return {
-          ...p,
-          options: options
-            .filter((o) => o.name.trim())
-            .map((o) => ({
-              id: `opt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-              name: o.name.trim(),
-              values: o.values
-                .filter((v) => v.value.trim())
-                .map((v) => ({ id: `val-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, value: v.value.trim() })),
-            })),
-        };
-      }));
+      description: description.trim() || null,
+    });
+    const productId = createdProduct?.id;
+    if (!productId) {
+      throw new Error('The product was created, but the API did not return its ID.');
     }
-    return product;
+
+    try {
+      for (const option of requestedOptions) {
+        const createdOption = await catalogService.createProductOption(productId, {
+          name: option.name.trim(),
+        });
+        for (const value of option.values.filter((item) => item.value.trim())) {
+          await catalogService.createProductOptionValue(productId, createdOption.id, {
+            value: value.value.trim(),
+          });
+        }
+      }
+    } catch (error) {
+      await refreshCatalog(false).catch(() => {});
+      const detail = error instanceof Error ? error.message : 'Unknown API error.';
+      throw new Error(`Product ${productId} was created, but saving its options failed: ${detail}`);
+    }
+
+    await refreshCatalog(false);
+    return { id: productId };
   };
 
-  const addOption = (productId, name) => {
-    if (!name.trim()) throw new Error('Option name is required.');
-    const option = { id: `opt-${Date.now()}`, name: name.trim(), values: [] };
-    setProducts((prev) => prev.map((p) =>
-      p.id === productId ? { ...p, options: [...p.options, option] } : p));
+  const updateProduct = async (id, body) => {
+    await catalogService.updateProduct(id, body);
+    await refreshCatalog(false);
+  };
+
+  const addOption = async (productId, name) => {
+    const option = await catalogService.createProductOption(productId, { name: name.trim() });
+    await refreshCatalog(false);
     return option;
   };
 
-  const removeOption = (productId, optionId) => {
-    setProducts((prev) => prev.map((p) =>
-      p.id === productId ? { ...p, options: p.options.filter((o) => o.id !== optionId) } : p));
+  const updateOption = async (productId, optionId, name) => {
+    await catalogService.updateProductOption(productId, optionId, { name: name.trim() });
+    await refreshCatalog(false);
   };
 
-  const addOptionValue = (productId, optionId, value) => {
-    if (!value.trim()) throw new Error('Option value is required.');
-    const val = { id: `val-${Date.now()}`, value: value.trim() };
-    setProducts((prev) => prev.map((p) => {
-      if (p.id !== productId) return p;
-      return {
-        ...p,
-        options: p.options.map((o) =>
-          o.id === optionId ? { ...o, values: [...o.values, val] } : o),
-      };
-    }));
-    return val;
+  const removeOption = async (productId, optionId) => {
+    await catalogService.deleteProductOption(productId, optionId);
+    await refreshCatalog(false);
   };
 
-  const removeOptionValue = (productId, optionId, valueId) => {
-    setProducts((prev) => prev.map((p) => {
-      if (p.id !== productId) return p;
-      return {
-        ...p,
-        options: p.options.map((o) =>
-          o.id === optionId ? { ...o, values: o.values.filter((v) => v.id !== valueId) } : o),
-      };
-    }));
+  const addOptionValue = async (productId, optionId, value) => {
+    const created = await catalogService.createProductOptionValue(productId, optionId, {
+      value: value.trim(),
+    });
+    await refreshCatalog(false);
+    return created;
   };
 
-  const updateStock = (productId, stock) => {
-    const qty = Number(stock);
-    if (!Number.isInteger(qty)) throw new Error('Stock must be a whole number.');
-    if (qty < 0) throw new Error('Stock cannot be negative.');
-    setProducts((prev) => prev.map((p) =>
-      p.id === productId ? { ...p, stock: qty } : p));
+  const updateOptionValue = async (productId, optionId, valueId, value) => {
+    await catalogService.updateProductOptionValue(productId, optionId, valueId, {
+      value: value.trim(),
+    });
+    await refreshCatalog(false);
+  };
+
+  const removeOptionValue = async (productId, optionId, valueId) => {
+    await catalogService.deleteProductOptionValue(productId, optionId, valueId);
+    await refreshCatalog(false);
+  };
+
+  const addCategory = async ({ name, parentId, description, active }) => {
+    await catalogService.createCategory({
+      name: name.trim(),
+      parentId: parentId || null,
+      description: description.trim() || null,
+      isActive: active,
+    });
+    await refreshCatalog(false);
+  };
+
+  const updateCategory = async (id, { name, description, active }) => {
+    await catalogService.updateCategory(id, {
+      name: name.trim(),
+      description: description.trim() || null,
+      isActive: active,
+    });
+    await refreshCatalog(false);
+  };
+
+  const removeCategory = async (id) => {
+    await catalogService.deleteCategory(id);
+    await refreshCatalog(false);
   };
 
   const value = {
-    products, flatCategories, categoryName, slugExists,
-    addProduct, addProductWithOptions, addOption, removeOption, addOptionValue, removeOptionValue, updateStock,
-    getProduct: (id) => products.find((p) => p.id === id),
+    products,
+    categories,
+    flatCategories,
+    categoryName,
+    slugExists,
+    isLoading,
+    loadError,
+    refreshCatalog,
+    addProductWithOptions,
+    updateProduct,
+    addOption,
+    updateOption,
+    removeOption,
+    addOptionValue,
+    updateOptionValue,
+    removeOptionValue,
+    addCategory,
+    updateCategory,
+    removeCategory,
+    getProduct,
+    loadProductById,
   };
+
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
 }
 
 export function useCatalog() {
-  const ctx = useContext(CatalogContext);
-  if (!ctx) throw new Error('useCatalog must be used inside CatalogProvider');
-  return ctx;
+  const context = useContext(CatalogContext);
+  if (!context) throw new Error('useCatalog must be used inside CatalogProvider');
+  return context;
 }
-
-export { slugify };

@@ -12,6 +12,16 @@ public class ProductRepository : RepositoryBase<ProductCatalogDbContext, Product
     {
     }
 
+    public async Task<IReadOnlyList<Product>> GetAllWithOptionsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await DbContext.Products
+            .Include(product => product.Options)
+                .ThenInclude(option => option.Values)
+            .OrderBy(product => product.Name)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Product?> GetByIdWithOptionsAsync(Guid productId, CancellationToken cancellationToken = default)
     {
         return await DbContext.Products

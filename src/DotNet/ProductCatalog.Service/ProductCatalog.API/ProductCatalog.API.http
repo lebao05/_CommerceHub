@@ -1,5 +1,7 @@
 @ProductCatalog.API_HostAddress = http://localhost:5209
+@accessToken = REPLACE_WITH_ACCESS_TOKEN
 @productId = REPLACE_WITH_EXISTING_PRODUCT_GUID
+@categoryId = REPLACE_WITH_EXISTING_CATEGORY_GUID
 @optionId = REPLACE_WITH_PRODUCT_OPTION_GUID
 @valueId = REPLACE_WITH_PRODUCT_OPTION_VALUE_GUID
 
@@ -8,8 +10,25 @@ Accept: application/json
 
 ###
 
+### List product categories
+GET {{ProductCatalog.API_HostAddress}}/api/categories
+Accept: application/json
+
+### List products
+GET {{ProductCatalog.API_HostAddress}}/api/products
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Get a product and its options
+GET {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+###
+
 ### Create a product option
 POST {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -18,6 +37,7 @@ Content-Type: application/json
 
 ### Update a product option
 PUT {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -26,9 +46,11 @@ Content-Type: application/json
 
 ### Delete a product option
 DELETE {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}
+Authorization: Bearer {{accessToken}}
 
 ### Create a product option value
 POST {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}/values
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -37,6 +59,7 @@ Content-Type: application/json
 
 ### Update a product option value
 PUT {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}/values/{{valueId}}
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -45,11 +68,25 @@ Content-Type: application/json
 
 ### Delete a product option value
 DELETE {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}/values/{{valueId}}
+Authorization: Bearer {{accessToken}}
 
 ### Creating a fourth option returns 409 Conflict when the product has three
 POST {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
   "name": "Material"
+}
+
+### Update a product's basic information
+PUT {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Updated Product",
+  "slug": "updated-product",
+  "categoryId": "{{categoryId}}",
+  "description": "Updated product description"
 }
