@@ -4,7 +4,7 @@ using MediatR;
 using ProductCatalog.Domain.Errors;
 using ProductCatalog.Domain.Repositories;
 
-namespace ProductCatalog.Application.Commands.UpdateCategory;
+namespace ProductCatalog.Application.Commands;
 
 public class UpdateCategoryCommandHandler : IRequestHandler<UpdateCategoryCommand, Result>
 {

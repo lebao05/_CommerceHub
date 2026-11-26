@@ -5,7 +5,7 @@ using ProductCatalog.Domain.Entities;
 using ProductCatalog.Domain.Errors;
 using ProductCatalog.Domain.Repositories;
 
-namespace ProductCatalog.Application.Commands.CreateProduct;
+namespace ProductCatalog.Application.Commands;
 
 public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand, Result<Guid>>
 {

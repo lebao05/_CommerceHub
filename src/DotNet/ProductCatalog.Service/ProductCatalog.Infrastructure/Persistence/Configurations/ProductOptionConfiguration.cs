@@ -37,5 +37,7 @@ public class ProductOptionConfiguration : IEntityTypeConfiguration<ProductOption
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(po => po.ProductId);
+        builder.HasIndex(po => new { po.ProductId, po.Name })
+            .IsUnique();
     }
 }

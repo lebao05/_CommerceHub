@@ -1,6 +1,55 @@
 @ProductCatalog.API_HostAddress = http://localhost:5209
+@productId = REPLACE_WITH_EXISTING_PRODUCT_GUID
+@optionId = REPLACE_WITH_PRODUCT_OPTION_GUID
+@valueId = REPLACE_WITH_PRODUCT_OPTION_VALUE_GUID
 
 GET {{ProductCatalog.API_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+### Create a product option
+POST {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options
+Content-Type: application/json
+
+{
+  "name": "Color"
+}
+
+### Update a product option
+PUT {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}
+Content-Type: application/json
+
+{
+  "name": "Colour"
+}
+
+### Delete a product option
+DELETE {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}
+
+### Create a product option value
+POST {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}/values
+Content-Type: application/json
+
+{
+  "value": "Red"
+}
+
+### Update a product option value
+PUT {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}/values/{{valueId}}
+Content-Type: application/json
+
+{
+  "value": "Crimson"
+}
+
+### Delete a product option value
+DELETE {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}/values/{{valueId}}
+
+### Creating a fourth option returns 409 Conflict when the product has three
+POST {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}/options
+Content-Type: application/json
+
+{
+  "name": "Material"
+}

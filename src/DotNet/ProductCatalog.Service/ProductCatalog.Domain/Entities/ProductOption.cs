@@ -27,12 +27,14 @@ public class ProductOption : EntityBase
     public void UpdateName(string name)
     {
         Name = name;
+        Updated = DateTime.UtcNow;
     }
 
     public ProductOptionValue AddValue(string value)
     {
         var optionValue = ProductOptionValue.Create(Id, value);
         _values.Add(optionValue);
+        Updated = DateTime.UtcNow;
         return optionValue;
     }
 
@@ -42,6 +44,7 @@ public class ProductOption : EntityBase
         if (value != null)
         {
             _values.Remove(value);
+            Updated = DateTime.UtcNow;
         }
     }
 }

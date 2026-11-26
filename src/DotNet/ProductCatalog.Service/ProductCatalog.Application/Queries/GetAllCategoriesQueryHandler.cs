@@ -3,7 +3,7 @@ using MediatR;
 using ProductCatalog.Domain.Entities;
 using ProductCatalog.Domain.Repositories;
 
-namespace ProductCatalog.Application.Queries.GetAllCategories;
+namespace ProductCatalog.Application.Queries;
 
 public class GetAllCategoriesQueryHandler : IRequestHandler<GetAllCategoriesQuery, Result<List<CategoryDto>>>
 {

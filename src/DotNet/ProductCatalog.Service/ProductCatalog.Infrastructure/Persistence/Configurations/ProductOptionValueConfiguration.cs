@@ -32,5 +32,12 @@ public class ProductOptionValueConfiguration : IEntityTypeConfiguration<ProductO
             .IsRequired(false);
 
         builder.HasIndex(pov => pov.ProductOptionId);
+        builder.HasIndex(pov => new { pov.ProductOptionId, pov.Value })
+            .IsUnique();
+
+        builder.HasMany<ProductVariantOption>()
+            .WithOne()
+            .HasForeignKey(option => option.OptionValueId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

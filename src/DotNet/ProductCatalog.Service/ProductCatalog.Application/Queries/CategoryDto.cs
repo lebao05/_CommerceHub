@@ -1,4 +1,4 @@
-namespace ProductCatalog.Application.Queries.GetAllCategories;
+namespace ProductCatalog.Application.Queries;
 
 public class CategoryDto
 {

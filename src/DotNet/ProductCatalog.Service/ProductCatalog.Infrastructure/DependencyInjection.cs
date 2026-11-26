@@ -3,6 +3,7 @@ using BuildingBlocks.Infrastructure.EfCore;
 using ProductCatalog.Infrastructure.Behaviors;
 using ProductCatalog.Infrastructure.Persistence;
 using ProductCatalog.Infrastructure.Repositories;
+using ProductCatalog.Domain.Repositories;
 
 namespace ProductCatalog.Infrastructure;
 
@@ -13,14 +14,15 @@ public static class DependencyInjection
         string connectionString)
     {
         // Add DbContext with TxBehavior
-        services.AddPostgresDbContext<ProductCatalogDbContext>(connectionString);
+        services.AddPostgresDbContext<ProductCatalogDbContext>(
+            connectionString,
+            registerDefaultTransactionBehavior: false);
 
         // Register our own TxBehavior to override the one in BuildingBlocks (which has issues)
         services.AddScoped(typeof(MediatR.IPipelineBehavior<,>), typeof(ProductCatalog.Infrastructure.Behaviors.TxBehavior<,>));
 
-        // Add Repositories
-        services.AddRepository(typeof(ProductRepository));
-        services.AddRepository(typeof(CategoryRepository));
+        services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
 
         return services;
     }

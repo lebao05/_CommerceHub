@@ -20,7 +20,8 @@ public static class Extensions
 {
     public static IServiceCollection AddPostgresDbContext<TDbContext>(this IServiceCollection services,
         string connString, Action<DbContextOptionsBuilder> doMoreDbContextOptionsConfigure = null,
-        Action<IServiceCollection> doMoreActions = null)
+        Action<IServiceCollection> doMoreActions = null,
+        bool registerDefaultTransactionBehavior = true)
             where TDbContext : DbContext, IDbFacadeResolver, IDomainEventContext
     {
         services.AddDbContext<TDbContext>(options =>
@@ -37,11 +38,19 @@ public static class Extensions
         services.AddScoped<IDbFacadeResolver>(provider => provider.GetService<TDbContext>());
         services.AddScoped<IDomainEventContext>(provider => provider.GetService<TDbContext>());
 
-        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(TxBehavior<,>));
+        if (registerDefaultTransactionBehavior)
+        {
+            RegisterDefaultTransactionBehavior(services);
+        }
 
         doMoreActions?.Invoke(services);
 
         return services;
+    }
+
+    private static void RegisterDefaultTransactionBehavior(IServiceCollection services)
+    {
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(TxBehavior<,>));
     }
 
     public static IServiceCollection AddRepository(this IServiceCollection services, Type repoType)

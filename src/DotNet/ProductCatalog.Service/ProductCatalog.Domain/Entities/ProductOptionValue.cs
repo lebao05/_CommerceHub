@@ -24,5 +24,6 @@ public class ProductOptionValue : EntityBase
     public void UpdateValue(string value)
     {
         Value = value;
+        Updated = DateTime.UtcNow;
     }
 }

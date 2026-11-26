@@ -4,7 +4,7 @@ using MediatR;
 using ProductCatalog.Domain.Errors;
 using ProductCatalog.Domain.Repositories;
 
-namespace ProductCatalog.Application.Commands.DeleteCategory;
+namespace ProductCatalog.Application.Commands;
 
 public class DeleteCategoryCommandHandler : IRequestHandler<DeleteCategoryCommand, Result>
 {

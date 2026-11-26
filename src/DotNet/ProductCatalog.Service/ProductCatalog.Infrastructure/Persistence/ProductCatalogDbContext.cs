@@ -24,6 +24,9 @@ public class ProductCatalogDbContext : AppDbContextBase
 
         modelBuilder.HasPostgresExtension(Consts.UuidGenerator);
 
+        modelBuilder.Entity<Product>().Ignore(product => product.DomainEvents);
+        modelBuilder.Entity<Category>().Ignore(category => category.DomainEvents);
+
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ProductCatalogDbContext).Assembly);
     }
 }
