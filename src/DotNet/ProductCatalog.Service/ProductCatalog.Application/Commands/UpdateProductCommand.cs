@@ -8,6 +8,8 @@ public sealed record UpdateProductCommand(
     Guid Id,
     string Name,
     string Slug,
-    Guid CategoryId,
-    string? Description
+    IReadOnlyList<Guid> CategoryIds,
+    string? Description,
+    Guid? BrandId = null,
+    bool ClearBrand = false
 ) : IRequest<Result>, ITxRequest;

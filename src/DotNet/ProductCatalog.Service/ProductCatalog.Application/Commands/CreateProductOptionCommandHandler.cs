@@ -52,7 +52,7 @@ public sealed class CreateProductOptionCommandHandler
         }
 
         var option = product.AddOption(request.Name);
-        await _productRepository.EditAsync(product, cancellationToken: cancellationToken);
+        await _productRepository.SaveChangesAsync(cancellationToken);
 
         return Result<Guid>.Success(option.Id);
     }

@@ -8,6 +8,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import MainLayout from '../layouts/MainLayout';
+import { useCatalogBrands } from '../hooks/useCatalogBrands';
 import { formatVND } from '../utils/helpers';
 import {
   PRODUCT_CATEGORIES,
@@ -25,20 +26,37 @@ function ProductListPage() {
   const [showFilters, setShowFilters] = useState(true);
   const [sortOpen, setSortOpen] = useState(false);
   const [selectedColours, setSelectedColours] = useState<string[]>(['Brown']);
+  const { brands, loadError } = useCatalogBrands();
 
   const totalCount = 259;
   const currentSort = SORT_OPTIONS.find(o => o.value === sortBy)?.label ?? 'Featured';
+  const activeBrandName = brands.find(brand => brand.slug === activeBrand)?.name
+    ?? activeBrand?.replace(/-/g, ' ');
 
   const sortedProducts = useMemo(() => {
     let list = [...SAMPLE_PRODUCTS];
     if (activeBrand) {
-      const wanted = activeBrand.replace(/-/g, ' ').toLowerCase();
+      const wanted = (activeBrandName ?? '').toLowerCase();
       list = list.filter(p => p.brand?.toLowerCase() === wanted);
     }
     if (sortBy === 'price-high') list.sort((a, b) => b.price - a.price);
     if (sortBy === 'price-low') list.sort((a, b) => a.price - b.price);
     return list;
-  }, [sortBy, activeBrand]);
+  }, [sortBy, activeBrand, activeBrandName]);
+
+  const filterGroups = useMemo(() => FILTER_GROUPS.map(group => (
+    group.id === 'brand'
+      ? {
+          ...group,
+          count: brands.length,
+          options: brands.map(brand => ({
+            label: brand.name,
+            count: brand.productCount,
+            checked: false,
+          })),
+        }
+      : group
+  )), [brands]);
 
   const toggleFilter = (id: string) => {
     setOpenFilter(prev => (prev === id ? null : id));
@@ -88,7 +106,7 @@ function ProductListPage() {
           margin: 0,
         }}>
           {activeBrand
-            ? `${activeBrand.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())} (${sortedProducts.length})`
+              ? `${activeBrandName?.replace(/\b\w/g, c => c.toUpperCase())} (${sortedProducts.length})`
             : `Men's Brown (${totalCount})`}
         </h1>
 
@@ -190,6 +208,11 @@ function ProductListPage() {
         gap: '32px',
         alignItems: 'start',
       }}>
+        {loadError && (
+          <p role="alert" style={{ gridColumn: '1 / -1', color: '#707072' }}>
+            {loadError}
+          </p>
+        )}
         {/* Filter sidebar */}
         {showFilters && (
           <aside style={{ position: 'sticky', top: '120px' }}>
@@ -217,7 +240,7 @@ function ProductListPage() {
             <div style={{ height: '1px', background: '#e5e5e5', margin: '16px 0' }} />
 
             {/* Filter accordions */}
-            {FILTER_GROUPS.map(group => {
+            {filterGroups.map(group => {
               const isOpen = openFilter === group.id;
               return (
                 <div key={group.id} style={{ borderBottom: '1px solid #e5e5e5' }}>
@@ -334,7 +357,7 @@ function ProductListPage() {
                   cursor: 'pointer',
                 }}
               >
-                {activeBrand.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}
+                {activeBrandName?.replace(/\b\w/g, c => c.toUpperCase())}
                 <X size={14} />
               </Link>
             </div>
@@ -417,6 +440,13 @@ function ProductListPage() {
                   </h3>
                   <p style={{
                     fontSize: '14px',
+                    color: '#707072',
+                    margin: '0 0 4px',
+                  }}>
+                    {product.brand}
+                  </p>
+                  <p style={{
+                    fontSize: '13px',
                     color: '#707072',
                     margin: '0 0 4px',
                   }}>

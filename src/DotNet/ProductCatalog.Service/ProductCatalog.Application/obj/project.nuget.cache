@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "OKJ+Lh8DEeU=",
+  "dgSpecHash": "mBmmqbcg11A=",
   "success": true,
-  "projectFilePath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj",
+  "projectFilePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\zalam\\.nuget\\packages\\automapper\\16.2.0\\automapper.16.2.0.nupkg.sha512",
     "C:\\Users\\zalam\\.nuget\\packages\\fluentvalidation\\12.1.1\\fluentvalidation.12.1.1.nupkg.sha512",
@@ -19,5 +19,30 @@
     "C:\\Users\\zalam\\.nuget\\packages\\microsoft.identitymodel.logging\\8.14.0\\microsoft.identitymodel.logging.8.14.0.nupkg.sha512",
     "C:\\Users\\zalam\\.nuget\\packages\\microsoft.identitymodel.tokens\\8.14.0\\microsoft.identitymodel.tokens.8.14.0.nupkg.sha512"
   ],
-  "logs": []
+  "logs": [
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "Package 'AutoMapper' 16.2.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-6vhm-j9h7-f9gh",
+      "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj",
+      "warningLevel": 1,
+      "filePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj",
+      "libraryId": "AutoMapper",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "Package 'AutoMapper' 16.2.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-gpwp-5797-mjff",
+      "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj",
+      "warningLevel": 1,
+      "filePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj",
+      "libraryId": "AutoMapper",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    }
+  ]
 }

@@ -15,7 +15,7 @@ public static class GatewayConfigReader
             ClientSecret = config["Session:GatewayClientSecret"] ?? config["OpenIdConnect:ClientSecret"] ?? "",
             Scopes = config.GetValue(
                 "OpenIdConnect:Scopes",
-                "openid profile email offline_access product.read product.write order.read order.write inventory.read inventory.write payment.process admin.full"),
+                "openid profile email offline_access roles product.read product.write order.read order.write inventory.read inventory.write payment.process admin.full"),
             LogoutUrl = config.GetValue("OpenIdConnect:LogoutUrl", ""),
             CorsOrigins = config.GetSection("Gateway:Cors:Origins").Get<string[]>() ?? [],
             DownStreamServices = config.GetSection("OpenIdConnect:DownStreamServices").Get<List<DownStreamServiceConfig>>() ?? []

@@ -12,12 +12,17 @@ public class ProductRepository : RepositoryBase<ProductCatalogDbContext, Product
     {
     }
 
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
+        DbContext.SaveChangesAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Product>> GetAllWithOptionsAsync(
         CancellationToken cancellationToken = default)
     {
         return await DbContext.Products
             .Include(product => product.Options)
                 .ThenInclude(option => option.Values)
+            .Include(product => product.CategoryLinks)
+            .Include(product => product.Media)
             .OrderBy(product => product.Name)
             .ToListAsync(cancellationToken);
     }
@@ -27,6 +32,29 @@ public class ProductRepository : RepositoryBase<ProductCatalogDbContext, Product
         return await DbContext.Products
             .Include(product => product.Options)
                 .ThenInclude(option => option.Values)
+            .Include(product => product.CategoryLinks)
+            .Include(product => product.Media)
+            .SingleOrDefaultAsync(product => product.Id == productId, cancellationToken);
+    }
+
+    public async Task<Product?> GetByIdWithMediaForUpdateAsync(
+        Guid productId,
+        CancellationToken cancellationToken = default)
+    {
+        var product = await DbContext.Products
+            .FromSqlInterpolated($"SELECT * FROM products WHERE id = {productId} FOR UPDATE")
+            .Include(item => item.Media)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return product;
+    }
+
+    public async Task<Product?> GetByIdWithCategoriesAsync(
+        Guid productId,
+        CancellationToken cancellationToken = default)
+    {
+        return await DbContext.Products
+            .Include(product => product.CategoryLinks)
             .SingleOrDefaultAsync(product => product.Id == productId, cancellationToken);
     }
 
@@ -44,6 +72,7 @@ public class ProductRepository : RepositoryBase<ProductCatalogDbContext, Product
         await DbContext.Products
             .Include(item => item.Options)
                 .ThenInclude(option => option.Values)
+            .Include(item => item.CategoryLinks)
             .SingleAsync(item => item.Id == productId, cancellationToken);
 
         return product;
@@ -75,7 +104,9 @@ public class ProductRepository : RepositoryBase<ProductCatalogDbContext, Product
     public async Task<IEnumerable<Product>> GetByCategoryAsync(Guid categoryId, CancellationToken cancellationToken = default)
     {
         return await DbContext.Products
-            .Where(p => p.CategoryId == categoryId)
+            .Where(product =>
+                product.CategoryId == categoryId ||
+                product.CategoryLinks.Any(link => link.CategoryId == categoryId))
             .ToListAsync(cancellationToken);
     }
 

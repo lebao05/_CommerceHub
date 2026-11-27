@@ -21,4 +21,7 @@ public static class CategoryErrors
 
     public static readonly Error HasChildren =
         new("Category.HasChildren", "The category cannot be deleted because it still has child categories.");
+
+    public static readonly Error HasProducts =
+        new("Category.ProductsAssignedConflict", "The category cannot be deleted because products are assigned to it.");
 }

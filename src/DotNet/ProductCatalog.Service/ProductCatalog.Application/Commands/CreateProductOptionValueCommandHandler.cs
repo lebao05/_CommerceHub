@@ -51,7 +51,7 @@ public sealed class CreateProductOptionValueCommandHandler
         }
 
         var value = option.AddValue(request.Value);
-        await _productRepository.EditAsync(product, cancellationToken: cancellationToken);
+        await _productRepository.SaveChangesAsync(cancellationToken);
 
         return Result<Guid>.Success(value.Id);
     }

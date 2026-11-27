@@ -12,11 +12,14 @@ public class ProductCatalogDbContext : AppDbContextBase
     }
 
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<Brand> Brands => Set<Brand>();
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<ProductOption> ProductOptions => Set<ProductOption>();
     public DbSet<ProductOptionValue> ProductOptionValues => Set<ProductOptionValue>();
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
     public DbSet<ProductVariantOption> ProductVariantOptions => Set<ProductVariantOption>();
+    public DbSet<ProductMedia> ProductMedia => Set<ProductMedia>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,6 +28,7 @@ public class ProductCatalogDbContext : AppDbContextBase
         modelBuilder.HasPostgresExtension(Consts.UuidGenerator);
 
         modelBuilder.Entity<Product>().Ignore(product => product.DomainEvents);
+        modelBuilder.Entity<Brand>().Ignore(brand => brand.DomainEvents);
         modelBuilder.Entity<Category>().Ignore(category => category.DomainEvents);
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ProductCatalogDbContext).Assembly);

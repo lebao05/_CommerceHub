@@ -10,6 +10,8 @@ export default function ProductDetails() {
     getProduct,
     loadProductById,
     categoryName,
+    brandName,
+    brands,
     flatCategories,
     updateProduct,
     addOption,
@@ -23,7 +25,7 @@ export default function ProductDetails() {
   } = useCatalog();
   const product = getProduct(id);
   const [detailLoading, setDetailLoading] = useState(true);
-  const [form, setForm] = useState({ name: '', slug: '', categoryId: '', description: '' });
+  const [form, setForm] = useState({ name: '', slug: '', categoryIds: [], brandId: '', description: '' });
   const [optionName, setOptionName] = useState('');
   const [optionDrafts, setOptionDrafts] = useState({});
   const [valueInputs, setValueInputs] = useState({});
@@ -58,10 +60,15 @@ export default function ProductDetails() {
     setForm({
       name: product.name,
       slug: product.slug,
-      categoryId: product.categoryId,
+      categoryIds: product.categoryIds?.length
+        ? product.categoryIds
+        : product.categoryId
+          ? [product.categoryId]
+          : [],
+      brandId: product.brandId ?? '',
       description: product.description ?? '',
     });
-  }, [product?.id, product?.name, product?.slug, product?.categoryId, product?.description]);
+  }, [product?.id, product?.name, product?.slug, product?.categoryId, product?.categoryIds, product?.brandId, product?.description]);
 
   const runMutation = async (action) => {
     setError('');
@@ -79,7 +86,10 @@ export default function ProductDetails() {
     await updateProduct(product.id, {
       name: form.name.trim(),
       slug: form.slug.trim(),
-      categoryId: form.categoryId,
+      categoryId: form.categoryIds[0] ?? null,
+      categoryIds: form.categoryIds,
+      brandId: form.brandId || null,
+      clearBrand: !form.brandId,
       description: form.description.trim() || null,
     });
   });
@@ -113,6 +123,13 @@ export default function ProductDetails() {
 
   const deleteValue = (option, value) => runMutation(() =>
     removeOptionValue(product.id, option.id, value.id));
+  const productCategoryNames = (product.categoryIds?.length
+    ? product.categoryIds
+    : product.categoryId
+      ? [product.categoryId]
+      : [])
+    .map(categoryName)
+    .join(', ');
 
   if (isLoading || detailLoading) {
     return <div className="card" role="status">Loading product…</div>;
@@ -145,7 +162,9 @@ export default function ProductDetails() {
           <Badge value={product.status} />
         </div>
         <div style={{ fontSize: 13, color: '#64748B', marginTop: 4 }}>
-          <code className="mono">{product.slug}</code> · {categoryName(product.categoryId)} {product.featured ? '· ★ Featured' : ''}
+          <code className="mono">{product.slug}</code> · {productCategoryNames}
+          {product.brandId && ` · ${brandName(product.brandId)}`}
+          {product.featured ? ' · ★ Featured' : ''}
         </div>
         <p style={{ marginBottom: 0 }}>{product.description || 'No description.'}</p>
       </div>
@@ -154,12 +173,41 @@ export default function ProductDetails() {
         <div className="form-grid">
           <label className="field">Product name*<input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
           <label className="field">Slug*<input value={form.slug} onChange={(event) => setForm({ ...form, slug: event.target.value })} /></label>
-          <label className="field">Category*<select value={form.categoryId} onChange={(event) => setForm({ ...form, categoryId: event.target.value })}>
-            {flatCategories.map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}
-          </select></label>
+          <div className="field" role="group" aria-label="Product categories">
+            <span>Categories*</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
+              {flatCategories.map((category) => (
+                <label key={category.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <input
+                    type="checkbox"
+                    checked={form.categoryIds.includes(category.id)}
+                    onChange={(event) => setForm((current) => ({
+                      ...current,
+                      categoryIds: event.target.checked
+                        ? [...current.categoryIds, category.id]
+                        : current.categoryIds.filter((id) => id !== category.id),
+                    }))}
+                    style={{ width: 'auto' }}
+                  />
+                  {category.label}
+                </label>
+              ))}
+            </div>
+            <span style={{ fontSize: 12, color: '#64748B' }}>Select one or more categories.</span>
+          </div>
+          <label className="field">
+            Brand
+            <select
+              value={form.brandId}
+              onChange={(event) => setForm({ ...form, brandId: event.target.value })}
+            >
+              <option value="">No brand</option>
+              {brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
+            </select>
+          </label>
           <label className="field">Description<textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
         </div>
-        <button className="btn primary" onClick={saveProduct} disabled={isSaving || isLoading || !flatCategories.length}>
+        <button className="btn primary" onClick={saveProduct} disabled={isSaving || isLoading || !form.categoryIds.length}>
           {isSaving ? 'Saving…' : 'Save Product'}
         </button>
       </div>

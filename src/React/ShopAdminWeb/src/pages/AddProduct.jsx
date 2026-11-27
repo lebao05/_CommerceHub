@@ -3,20 +3,23 @@ import { useNavigate } from 'react-router-dom';
 import { useCatalog, slugify } from '../store/catalog.jsx';
 
 export default function AddProduct() {
-  const { flatCategories, slugExists, addProductWithOptions, isLoading, loadError } = useCatalog();
+  const { brands, flatCategories, slugExists, addProductWithOptions, isLoading, loadError } = useCatalog();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
-  const [categoryId, setCategoryId] = useState(flatCategories[0]?.id ?? '');
+  const [categoryIds, setCategoryIds] = useState([]);
+  const [brandId, setBrandId] = useState('');
   const [description, setDescription] = useState('');
   const [options, setOptions] = useState([{ name: '', values: [{ value: '' }] }]);
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (!categoryId && flatCategories.length) setCategoryId(flatCategories[0].id);
-  }, [categoryId, flatCategories]);
+    setCategoryIds((current) => (
+      current.length || !flatCategories.length ? current : [flatCategories[0].id]
+    ));
+  }, [flatCategories]);
 
   const onName = (v) => {
     setName(v);
@@ -38,7 +41,7 @@ export default function AddProduct() {
         .filter((o) => o.name.trim())
         .map((o) => ({ name: o.name, values: o.values.filter((v) => v.value.trim()) }));
       const created = await addProductWithOptions({
-        name, slug: slug.trim(), categoryId, description,
+        name, slug: slug.trim(), categoryIds, brandId, description,
         options: trimmedOptions,
       });
       navigate(`/products/${created.id}`, { replace: false });
@@ -68,9 +71,34 @@ export default function AddProduct() {
                 {duplicateSlug ? 'This slug already exists.' : 'URL-friendly identifier, must be unique.'}
               </span>
             </label>
-            <label className="field">Category*<select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              {flatCategories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-            </select></label>
+            <div className="field" role="group" aria-labelledby="product-categories-label">
+              <span id="product-categories-label">Categories*</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
+                {flatCategories.map((category) => (
+                  <label key={category.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <input
+                      type="checkbox"
+                      checked={categoryIds.includes(category.id)}
+                      onChange={(event) => setCategoryIds((current) => (
+                        event.target.checked
+                          ? [...current, category.id]
+                          : current.filter((id) => id !== category.id)
+                      ))}
+                      style={{ width: 'auto' }}
+                    />
+                    {category.label}
+                  </label>
+                ))}
+              </div>
+              <span style={{ fontSize: 12, color: '#64748B' }}>Select one or more categories.</span>
+            </div>
+            <label className="field">
+              Brand
+              <select value={brandId} onChange={(event) => setBrandId(event.target.value)}>
+                <option value="">No brand</option>
+                {brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
+              </select>
+            </label>
             <label className="field">Description<textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Full product description…" /></label>
             <div style={{ fontSize: 13, color: '#64748B' }}>
               Products are created in <strong>Draft</strong> status.
@@ -102,7 +130,7 @@ export default function AddProduct() {
           <button className="btn secondary" onClick={addOptionRow} disabled={options.length >= 3}>+ Add option ({options.length}/3)</button>
           <div className="form-row">
             <button className="btn ghost" onClick={() => navigate('/products')}>Cancel</button>
-            <button className="btn primary" onClick={submit} disabled={isSaving || isLoading || !flatCategories.length}>
+            <button className="btn primary" onClick={submit} disabled={isSaving || isLoading || !categoryIds.length}>
               {isSaving ? 'Creating…' : 'Create Product'}
             </button>
           </div>

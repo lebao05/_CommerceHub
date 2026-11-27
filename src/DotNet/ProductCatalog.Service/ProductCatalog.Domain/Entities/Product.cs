@@ -9,10 +9,25 @@ public class Product : EntityRootBase
     public string Slug { get; private set; }
     public string? Description { get; private set; }
     public Guid CategoryId { get; private set; }
+    public Guid? BrandId { get; private set; }
+    public IReadOnlyList<Guid> CategoryIds
+    {
+        get
+        {
+            var categoryIds = new List<Guid> { CategoryId };
+            categoryIds.AddRange(_categoryLinks
+                .OrderBy(link => link.Position)
+                .Select(link => link.CategoryId));
+            return categoryIds;
+        }
+    }
     public ProductStatus Status { get; private set; }
     public bool IsFeatured { get; private set; }
     public decimal Rating { get; private set; }
     public int ReviewCount { get; private set; }
+
+    private readonly List<ProductCategory> _categoryLinks = new();
+    public IReadOnlyCollection<ProductCategory> CategoryLinks => _categoryLinks.AsReadOnly();
 
     private readonly List<ProductOption> _options = new();
     public IReadOnlyCollection<ProductOption> Options => _options.AsReadOnly();
@@ -20,25 +35,30 @@ public class Product : EntityRootBase
     private readonly List<ProductVariant> _variants = new();
     public IReadOnlyCollection<ProductVariant> Variants => _variants.AsReadOnly();
 
+    private readonly List<ProductMedia> _media = new();
+    public IReadOnlyCollection<ProductMedia> Media => _media.AsReadOnly();
+
     private Product() { }
 
     public static Product Create(
         string name,
         string slug,
-        Guid categoryId,
-        string? description = null)
+        IEnumerable<Guid> categoryIds,
+        string? description = null,
+        Guid? brandId = null)
     {
         var product = new Product
         {
             Name = name,
             Slug = slug,
-            CategoryId = categoryId,
             Description = description,
+            BrandId = brandId,
             Status = ProductStatus.Draft,
             IsFeatured = false,
             Rating = 0,
             ReviewCount = 0
         };
+        product.ReplaceCategoryLinks(categoryIds);
         return product;
     }
 
@@ -50,10 +70,34 @@ public class Product : EntityRootBase
         Updated = DateTime.UtcNow;
     }
 
-    public void UpdateCategory(Guid categoryId)
+    public void SetCategories(IEnumerable<Guid> categoryIds)
     {
-        CategoryId = categoryId;
+        ReplaceCategoryLinks(categoryIds);
         Updated = DateTime.UtcNow;
+    }
+
+    public void SetBrand(Guid? brandId)
+    {
+        BrandId = brandId;
+        Updated = DateTime.UtcNow;
+    }
+
+    private void ReplaceCategoryLinks(IEnumerable<Guid> categoryIds)
+    {
+        ArgumentNullException.ThrowIfNull(categoryIds);
+
+        var ids = categoryIds.Distinct().ToArray();
+        if (ids.Length == 0)
+        {
+            throw new ArgumentException("A product must belong to at least one category.", nameof(categoryIds));
+        }
+
+        CategoryId = ids[0];
+        _categoryLinks.Clear();
+        for (var position = 1; position < ids.Length; position++)
+        {
+            _categoryLinks.Add(ProductCategory.Create(Id, ids[position], position - 1));
+        }
     }
 
     public void SetStatus(ProductStatus status)
@@ -108,6 +152,30 @@ public class Product : EntityRootBase
         _variants.Add(variant);
         Updated = DateTime.UtcNow;
         return variant;
+    }
+
+    public ProductMedia AddMedia(
+        string storageKey,
+        string fileName,
+        string contentType,
+        long sizeBytes,
+        ProductMediaType mediaType)
+    {
+        var displayOrder = _media.Count == 0
+            ? 0
+            : _media.Max(media => media.DisplayOrder) + 1;
+        var media = ProductMedia.Create(
+            Id,
+            storageKey,
+            fileName,
+            contentType,
+            sizeBytes,
+            mediaType,
+            displayOrder);
+
+        _media.Add(media);
+        Updated = DateTime.UtcNow;
+        return media;
     }
 
     public void RemoveVariant(Guid variantId)

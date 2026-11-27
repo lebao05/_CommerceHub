@@ -7,7 +7,9 @@ using ProductCatalog.Domain.Repositories;
 
 namespace ProductCatalog.Application.Commands;
 
-public class CreateCategoryCommandHandler : IRequestHandler<CreateCategoryCommand, Result<Guid>>
+public class CreateCategoryCommandHandler :
+    IRequestHandler<CreateCategoryCommand, Result<Guid>>,
+    IRequestHandler<CreateCategoryCommandTx, Result<Guid>>
 {
     private readonly ICategoryRepository _categoryRepository;
 
@@ -15,6 +17,9 @@ public class CreateCategoryCommandHandler : IRequestHandler<CreateCategoryComman
     {
         _categoryRepository = categoryRepository;
     }
+
+    public Task<Result<Guid>> Handle(CreateCategoryCommandTx request, CancellationToken cancellationToken) =>
+        Handle((CreateCategoryCommand)request, cancellationToken);
 
     public async Task<Result<Guid>> Handle(CreateCategoryCommand request, CancellationToken cancellationToken)
     {

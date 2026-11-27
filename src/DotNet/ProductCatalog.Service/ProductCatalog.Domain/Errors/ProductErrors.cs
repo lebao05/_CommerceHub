@@ -22,6 +22,12 @@ public static class ProductErrors
     public static readonly Error CategoryNotFound =
         new("Product.CategoryNotFound", "The specified category was not found.");
 
+    public static readonly Error CategoryRequired =
+        new("Product.CategoryRequired", "A product must belong to at least one category.");
+
+    public static readonly Error BrandNotFound =
+        new("Product.BrandNotFound", "The specified brand was not found.");
+
     public static readonly Error SlugAlreadyExists =
         new("Product.SlugAlreadyExists", "A product with the same slug already exists.");
 }

@@ -9,8 +9,17 @@ export function slugify(name) {
 }
 
 function normalizeProduct(product) {
+  const categoryIds = Array.isArray(product.categoryIds) && product.categoryIds.length
+    ? product.categoryIds
+    : product.categoryId
+      ? [product.categoryId]
+      : [];
+
   return {
     ...product,
+    brandId: product.brandId ?? null,
+    categoryId: product.categoryId ?? categoryIds[0] ?? null,
+    categoryIds,
     featured: product.isFeatured,
     options: product.options ?? [],
   };
@@ -20,7 +29,7 @@ function buildCategoryTree(records, products) {
   const nodes = records.map((category) => ({
     ...category,
     slug: slugify(category.name),
-    count: products.filter((product) => product.categoryId === category.id).length,
+    count: products.filter((product) => product.categoryIds.includes(category.id)).length,
     active: category.isActive,
     children: [],
   }));
@@ -53,6 +62,7 @@ export function CatalogProvider({ children }) {
     isLoading: isAuthLoading,
   } = useAuth();
   const [products, setProducts] = useState([]);
+  const [brands, setBrands] = useState([]);
   const [categoryRecords, setCategoryRecords] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -60,12 +70,14 @@ export function CatalogProvider({ children }) {
   const refreshCatalog = useCallback(async (showLoading = true) => {
     if (showLoading) setIsLoading(true);
     try {
-      const [productRecords, categories] = await Promise.all([
+      const [productRecords, categories, brandRecords] = await Promise.all([
         catalogService.getProducts(),
         catalogService.getCategories(),
+        catalogService.getBrands(),
       ]);
       setProducts(productRecords.map(normalizeProduct));
       setCategoryRecords(categories);
+      setBrands(brandRecords);
       setLoadError('');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not load catalog data.';
@@ -94,6 +106,10 @@ export function CatalogProvider({ children }) {
     (id) => flatCategories.find((category) => category.id === id)?.label ?? id,
     [flatCategories],
   );
+  const brandName = useCallback(
+    (id) => brands.find((brand) => brand.id === id)?.name ?? '',
+    [brands],
+  );
   const slugExists = useCallback(
     (slug, ignoreId) => products.some((product) => product.slug === slug && product.id !== ignoreId),
     [products],
@@ -111,13 +127,19 @@ export function CatalogProvider({ children }) {
     return product;
   }, []);
 
-  const addProductWithOptions = async ({ name, slug, categoryId, description, options }) => {
+  const addProductWithOptions = async ({ name, slug, categoryId, categoryIds, brandId, description, options }) => {
     const cleanName = name.trim();
     const cleanSlug = (slug || '').trim() || slugify(cleanName);
+    const selectedCategoryIds = [...new Set(categoryIds?.length ? categoryIds : categoryId ? [categoryId] : [])];
+    if (categoryId && !selectedCategoryIds.includes(categoryId)) {
+      selectedCategoryIds.unshift(categoryId);
+    }
+
     if (!cleanName) throw new Error('Product name is required.');
     if (!cleanSlug) throw new Error('Product slug is required.');
     if (slugExists(cleanSlug)) throw new Error('A product with the same slug already exists.');
-    if (!flatCategories.some((category) => category.id === categoryId)) {
+    if (!selectedCategoryIds.length) throw new Error('Select at least one category.');
+    if (selectedCategoryIds.some((id) => !flatCategories.some((category) => category.id === id))) {
       throw new Error('The specified category was not found.');
     }
 
@@ -129,7 +151,9 @@ export function CatalogProvider({ children }) {
     const createdProduct = await catalogService.createProduct({
       name: cleanName,
       slug: cleanSlug,
-      categoryId,
+      categoryId: selectedCategoryIds[0],
+      categoryIds: selectedCategoryIds,
+      brandId: brandId || null,
       description: description.trim() || null,
     });
     const productId = createdProduct?.id;
@@ -159,7 +183,11 @@ export function CatalogProvider({ children }) {
   };
 
   const updateProduct = async (id, body) => {
-    await catalogService.updateProduct(id, body);
+    const categoryIds = [...new Set(
+      body.categoryIds?.length ? body.categoryIds : body.categoryId ? [body.categoryId] : [],
+    )];
+    const categoryId = body.categoryId ?? categoryIds[0] ?? null;
+    await catalogService.updateProduct(id, { ...body, categoryId, categoryIds });
     await refreshCatalog(false);
   };
 
@@ -209,6 +237,14 @@ export function CatalogProvider({ children }) {
     await refreshCatalog(false);
   };
 
+  const addBrand = async ({ name, description }) => {
+    await catalogService.createBrand({
+      name: name.trim(),
+      description: description.trim() || null,
+    });
+    await refreshCatalog(false);
+  };
+
   const updateCategory = async (id, { name, description, active }) => {
     await catalogService.updateCategory(id, {
       name: name.trim(),
@@ -225,9 +261,11 @@ export function CatalogProvider({ children }) {
 
   const value = {
     products,
+    brands,
     categories,
     flatCategories,
     categoryName,
+    brandName,
     slugExists,
     isLoading,
     loadError,
@@ -241,6 +279,7 @@ export function CatalogProvider({ children }) {
     updateOptionValue,
     removeOptionValue,
     addCategory,
+    addBrand,
     updateCategory,
     removeCategory,
     getProduct,

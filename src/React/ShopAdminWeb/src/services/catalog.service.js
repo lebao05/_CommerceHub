@@ -57,6 +57,9 @@ function send(method, path, body) {
 }
 
 export const catalogService = {
+  getBrands: () => request('/brands'),
+  createBrand: (body) => send('POST', '/brands', body),
+
   getCategories: () => request('/categories'),
   createCategory: (body) => send('POST', '/categories', body),
   updateCategory: (id, body) => send('PUT', `/categories/${encodeURIComponent(id)}`, body),

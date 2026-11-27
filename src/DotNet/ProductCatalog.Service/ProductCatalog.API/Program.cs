@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using ProductCatalog.Application;
 using ProductCatalog.API.Controllers;
+using ProductCatalog.API.Contracts;
 using ProductCatalog.Infrastructure;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 
@@ -61,7 +62,9 @@ builder.Services.AddAuthorization(options =>
 });
 
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddInfrastructure(connectionString, builder.Configuration);
+builder.Services.Configure<ProductMediaUploadOptions>(
+    builder.Configuration.GetSection(ProductMediaUploadOptions.SectionName));
 builder.Services.AddControllers()
     .ConfigureApplicationPartManager(manager =>
     {

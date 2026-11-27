@@ -48,7 +48,7 @@ public sealed class DeleteProductOptionValueCommandHandler
         }
 
         option.RemoveValue(value.Id);
-        await _productRepository.EditAsync(product, cancellationToken: cancellationToken);
+        await _productRepository.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
     }

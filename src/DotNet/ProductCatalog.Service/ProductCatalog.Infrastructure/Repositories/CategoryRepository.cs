@@ -25,4 +25,27 @@ public class CategoryRepository : RepositoryBase<ProductCatalogDbContext, Catego
             .Where(c => c.IsActive)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<bool> AllExistAsync(
+        IReadOnlyCollection<Guid> categoryIds,
+        CancellationToken cancellationToken = default)
+    {
+        var distinctIds = categoryIds.Distinct().ToArray();
+        return distinctIds.Length > 0 &&
+            await DbContext.Categories.CountAsync(
+                category => distinctIds.Contains(category.Id),
+                cancellationToken) == distinctIds.Length;
+    }
+
+    public async Task<bool> HasProductsAsync(
+        Guid categoryId,
+        CancellationToken cancellationToken = default)
+    {
+        return await DbContext.Products.AnyAsync(
+                product => product.CategoryId == categoryId,
+                cancellationToken) ||
+            await DbContext.ProductCategories.AnyAsync(
+                link => link.CategoryId == categoryId,
+                cancellationToken);
+    }
 }

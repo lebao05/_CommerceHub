@@ -2,6 +2,8 @@
 @accessToken = REPLACE_WITH_ACCESS_TOKEN
 @productId = REPLACE_WITH_EXISTING_PRODUCT_GUID
 @categoryId = REPLACE_WITH_EXISTING_CATEGORY_GUID
+@secondCategoryId = REPLACE_WITH_ANOTHER_CATEGORY_GUID
+@brandId = REPLACE_WITH_BRAND_GUID
 @optionId = REPLACE_WITH_PRODUCT_OPTION_GUID
 @valueId = REPLACE_WITH_PRODUCT_OPTION_VALUE_GUID
 
@@ -14,6 +16,24 @@ Accept: application/json
 GET {{ProductCatalog.API_HostAddress}}/api/categories
 Accept: application/json
 
+### List brands
+GET {{ProductCatalog.API_HostAddress}}/api/brands
+Accept: application/json
+
+### Get a brand
+GET {{ProductCatalog.API_HostAddress}}/api/brands/{{brandId}}
+Accept: application/json
+
+### Create a brand
+POST {{ProductCatalog.API_HostAddress}}/api/brands
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Northwind Athletics",
+  "description": "Performance footwear and apparel"
+}
+
 ### List products
 GET {{ProductCatalog.API_HostAddress}}/api/products
 Authorization: Bearer {{accessToken}}
@@ -23,6 +43,22 @@ Accept: application/json
 GET {{ProductCatalog.API_HostAddress}}/api/products/{{productId}}
 Authorization: Bearer {{accessToken}}
 Accept: application/json
+
+###
+
+### Create a product in multiple categories
+POST {{ProductCatalog.API_HostAddress}}/api/products
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Wireless Headphones",
+  "slug": "wireless-headphones",
+  "categoryId": "{{categoryId}}",
+  "categoryIds": ["{{categoryId}}", "{{secondCategoryId}}"],
+  "brandId": "{{brandId}}",
+  "description": "Bluetooth over-ear headphones"
+}
 
 ###
 
@@ -88,5 +124,7 @@ Content-Type: application/json
   "name": "Updated Product",
   "slug": "updated-product",
   "categoryId": "{{categoryId}}",
+  "categoryIds": ["{{categoryId}}", "{{secondCategoryId}}"],
+  "brandId": "{{brandId}}",
   "description": "Updated product description"
 }

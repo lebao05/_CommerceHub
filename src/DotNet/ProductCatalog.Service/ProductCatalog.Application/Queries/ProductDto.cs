@@ -5,10 +5,13 @@ public sealed record ProductDto(
     string Name,
     string Slug,
     Guid CategoryId,
+    IReadOnlyList<Guid> CategoryIds,
+    Guid? BrandId,
     string? Description,
     string Status,
     bool IsFeatured,
-    IReadOnlyList<ProductOptionDto> Options);
+    IReadOnlyList<ProductOptionDto> Options,
+    IReadOnlyList<ProductMediaDto> Media);
 
 public sealed record ProductOptionDto(
     Guid Id,

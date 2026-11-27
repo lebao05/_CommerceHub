@@ -3,6 +3,7 @@ import Layout from './components/Layout.jsx';
 import { useAuth } from './contexts/AuthContext.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Categories from './pages/Categories.jsx';
+import Brands from './pages/Brands.jsx';
 import Products from './pages/Products.jsx';
 import AddProduct from './pages/AddProduct.jsx';
 import ProductDetails from './pages/ProductDetails.jsx';
@@ -51,6 +52,7 @@ export default function App() {
       <Route element={<ProtectedLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/categories" element={<Categories />} />
+        <Route path="/brands" element={<Brands />} />
         <Route path="/products" element={<Products />} />
         <Route path="/products/new" element={<AddProduct />} />
         <Route path="/products/:id" element={<ProductDetails />} />

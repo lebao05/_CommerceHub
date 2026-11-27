@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { FEATURED_BRANDS, type Brand } from '../data/brands';
+import type { Brand } from '../data/brands';
+import { useCatalogBrands } from '../hooks/useCatalogBrands';
 import { useTranslation } from '../i18n/context';
 
 function BrandCard({ brand }: { brand: Brand }) {
@@ -75,6 +76,7 @@ function BrandCard({ brand }: { brand: Brand }) {
 
 function BrandShowcase() {
   const { t } = useTranslation();
+  const { brands, loadError } = useCatalogBrands();
 
   return (
     <section
@@ -84,6 +86,11 @@ function BrandShowcase() {
       }}
     >
       <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
+        {loadError && (
+          <p role="alert" style={{ color: 'var(--color-text-secondary)', margin: '0 0 var(--spacing-md)' }}>
+            {loadError}
+          </p>
+        )}
         <div
           style={{
             display: 'flex',
@@ -120,9 +127,10 @@ function BrandShowcase() {
             gap: 'var(--spacing-md)',
           }}
         >
-          {FEATURED_BRANDS.map(brand => (
+          {brands.map(brand => (
             <BrandCard key={brand.id} brand={brand} />
           ))}
+          {!brands.length && <p>No brands have been added to the catalog yet.</p>}
         </div>
       </div>
     </section>

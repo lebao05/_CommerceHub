@@ -102,6 +102,7 @@ public static class SeedData
         var clientIds = clients.Select(client => client.ClientId).ToArray();
         var existingClients = await context.Clients
             .Include(client => client.ClientSecrets)
+            .Include(client => client.AllowedScopes)
             .Where(client => clientIds.Contains(client.ClientId))
             .ToDictionaryAsync(client => client.ClientId);
 
@@ -109,6 +110,17 @@ public static class SeedData
         {
             if (existingClients.TryGetValue(client.ClientId, out var existingClient))
             {
+                var existingScopes = existingClient.AllowedScopes
+                    .Select(scope => scope.Scope)
+                    .ToHashSet(StringComparer.Ordinal);
+                foreach (var scope in client.AllowedScopes.Where(scope => !existingScopes.Contains(scope)))
+                {
+                    existingClient.AllowedScopes.Add(new Duende.IdentityServer.EntityFramework.Entities.ClientScope
+                    {
+                        Scope = scope
+                    });
+                }
+
                 var configuredSecrets = client.ToEntity().ClientSecrets.ToList();
                 var existingSecrets = existingClient.ClientSecrets.ToList();
 

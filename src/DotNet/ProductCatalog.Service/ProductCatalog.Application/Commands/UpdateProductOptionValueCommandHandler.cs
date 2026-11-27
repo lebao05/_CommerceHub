@@ -57,7 +57,7 @@ public sealed class UpdateProductOptionValueCommandHandler
         }
 
         value.UpdateValue(request.Value);
-        await _productRepository.EditAsync(product, cancellationToken: cancellationToken);
+        await _productRepository.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
     }

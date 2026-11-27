@@ -6,6 +6,7 @@ namespace ProductCatalog.Application.Commands;
 public record CreateProductCommand(
     string Name,
     string Slug,
-    Guid CategoryId,
-    string? Description = null
+    IReadOnlyList<Guid> CategoryIds,
+    string? Description = null,
+    Guid? BrandId = null
 ) : IRequest<Result<Guid>>;

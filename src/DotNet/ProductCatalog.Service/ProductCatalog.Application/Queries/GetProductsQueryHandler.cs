@@ -44,6 +44,8 @@ public sealed class GetProductsQueryHandler
             product.Name,
             product.Slug,
             product.CategoryId,
+            product.CategoryIds,
+            product.BrandId,
             product.Description,
             product.Status.ToString(),
             product.IsFeatured,
@@ -56,5 +58,16 @@ public sealed class GetProductsQueryHandler
                         .OrderBy(value => value.Created)
                         .Select(value => new ProductOptionValueDto(value.Id, value.Value))
                         .ToList()))
+                .ToList(),
+            product.Media
+                .OrderBy(media => media.DisplayOrder)
+                .Select(media => new ProductMediaDto(
+                    media.Id,
+                    media.MediaType.ToString(),
+                    media.StorageKey,
+                    media.FileName,
+                    media.ContentType,
+                    media.SizeBytes,
+                    media.DisplayOrder))
                 .ToList());
 }

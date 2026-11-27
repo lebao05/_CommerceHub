@@ -9,13 +9,16 @@ public sealed class UpdateProductCommandHandler : IRequestHandler<UpdateProductC
 {
     private readonly IProductRepository _productRepository;
     private readonly ICategoryRepository _categoryRepository;
+    private readonly IBrandRepository _brandRepository;
 
     public UpdateProductCommandHandler(
         IProductRepository productRepository,
-        ICategoryRepository categoryRepository)
+        ICategoryRepository categoryRepository,
+        IBrandRepository brandRepository)
     {
         _productRepository = productRepository;
         _categoryRepository = categoryRepository;
+        _brandRepository = brandRepository;
     }
 
     public async Task<Result> Handle(
@@ -32,17 +35,29 @@ public sealed class UpdateProductCommandHandler : IRequestHandler<UpdateProductC
             return Result.Failure(ProductErrors.SlugRequired);
         }
 
-        var product = await _productRepository.FindById(request.Id, cancellationToken);
+        var product = await _productRepository.GetByIdWithCategoriesAsync(
+            request.Id,
+            cancellationToken);
         if (product is null)
         {
             return Result.Failure(ProductErrors.NotFound);
         }
 
-        if (!await _categoryRepository.AnyAsync(
-                category => category.Id == request.CategoryId,
-                cancellationToken))
+        var categoryIds = request.CategoryIds.Distinct().ToArray();
+        if (categoryIds.Length == 0)
+        {
+            return Result.Failure(ProductErrors.CategoryRequired);
+        }
+
+        if (!await _categoryRepository.AllExistAsync(categoryIds, cancellationToken))
         {
             return Result.Failure(ProductErrors.CategoryNotFound);
+        }
+
+        if (request.BrandId.HasValue &&
+            !await _brandRepository.AnyAsync(brand => brand.Id == request.BrandId.Value, cancellationToken))
+        {
+            return Result.Failure(ProductErrors.BrandNotFound);
         }
 
         var productWithSlug = await _productRepository.GetBySlugAsync(
@@ -54,9 +69,13 @@ public sealed class UpdateProductCommandHandler : IRequestHandler<UpdateProductC
         }
 
         product.UpdateBasicInfo(request.Name, request.Slug, request.Description);
-        product.UpdateCategory(request.CategoryId);
+        product.SetCategories(categoryIds);
+        if (request.BrandId.HasValue || request.ClearBrand)
+        {
+            product.SetBrand(request.BrandId);
+        }
 
-        await _productRepository.EditAsync(product, cancellationToken: cancellationToken);
+        await _productRepository.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
     }

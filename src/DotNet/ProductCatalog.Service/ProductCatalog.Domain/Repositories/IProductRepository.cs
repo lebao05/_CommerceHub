@@ -5,8 +5,11 @@ namespace ProductCatalog.Domain.Repositories;
 
 public interface IProductRepository : IRepository<Product>
 {
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Product>> GetAllWithOptionsAsync(CancellationToken cancellationToken = default);
     Task<Product?> GetByIdWithOptionsAsync(Guid productId, CancellationToken cancellationToken = default);
+    Task<Product?> GetByIdWithMediaForUpdateAsync(Guid productId, CancellationToken cancellationToken = default);
+    Task<Product?> GetByIdWithCategoriesAsync(Guid productId, CancellationToken cancellationToken = default);
     Task<Product?> GetByIdWithOptionsForUpdateAsync(Guid productId, CancellationToken cancellationToken = default);
     Task<bool> IsOptionValueAssignedToVariantAsync(Guid optionValueId, CancellationToken cancellationToken = default);
     Task<bool> AreAnyOptionValuesAssignedToVariantsAsync(

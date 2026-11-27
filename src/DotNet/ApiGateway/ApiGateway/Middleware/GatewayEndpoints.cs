@@ -62,11 +62,17 @@ public static class GatewayEndpoints
             }
 
             var claims = user.Claims;
-            var dict = new Dictionary<string, string>();
+            var dict = new Dictionary<string, object>();
 
-            foreach (var entry in claims)
+            foreach (var group in claims.GroupBy(
+                         entry => entry.Type == ClaimTypes.Role ? "role" : entry.Type,
+                         StringComparer.Ordinal))
             {
-                dict[entry.Type] = entry.Value;
+                var values = group.Select(entry => entry.Value)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray();
+
+                dict[group.Key] = values.Length == 1 ? values[0] : values;
             }
 
             return Results.Ok(dict);

@@ -6,7 +6,9 @@ using ProductCatalog.Domain.Repositories;
 
 namespace ProductCatalog.Application.Commands;
 
-public class UpdateCategoryCommandHandler : IRequestHandler<UpdateCategoryCommand, Result>
+public class UpdateCategoryCommandHandler :
+    IRequestHandler<UpdateCategoryCommand, Result>,
+    IRequestHandler<UpdateCategoryCommandTx, Result>
 {
     private readonly ICategoryRepository _categoryRepository;
 
@@ -14,6 +16,9 @@ public class UpdateCategoryCommandHandler : IRequestHandler<UpdateCategoryComman
     {
         _categoryRepository = categoryRepository;
     }
+
+    public Task<Result> Handle(UpdateCategoryCommandTx request, CancellationToken cancellationToken) =>
+        Handle((UpdateCategoryCommand)request, cancellationToken);
 
     public async Task<Result> Handle(UpdateCategoryCommand request, CancellationToken cancellationToken)
     {

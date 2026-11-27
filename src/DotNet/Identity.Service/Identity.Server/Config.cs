@@ -25,6 +25,7 @@ public static class Config
         new IdentityResources.OpenId(),
         new IdentityResources.Profile(),
         new IdentityResources.Email(),
+        new IdentityResource("roles", "User roles", ["role"]),
         new IdentityResource("coolstore.profile", "CoolStore profile", ProfileClaims)
     ];
 
@@ -121,6 +122,7 @@ public static class Config
                 IdentityServerConstants.StandardScopes.Profile,
                 IdentityServerConstants.StandardScopes.Email,
                 IdentityServerConstants.StandardScopes.OfflineAccess,
+                "roles",
                 "coolstore.profile",
                 "sale.all",
                 "product.read",

@@ -34,6 +34,11 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.CategoryId)
             .IsRequired();
 
+        builder.Property(p => p.BrandId)
+            .IsRequired(false);
+
+        builder.Ignore(p => p.CategoryIds);
+
         builder.Property(p => p.Status)
             .HasConversion<string>()
             .HasMaxLength(50)
@@ -66,7 +71,24 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasForeignKey("ProductId")
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasMany(p => p.CategoryLinks)
+            .WithOne()
+            .HasForeignKey(categoryLink => categoryLink.ProductId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne<Brand>()
+            .WithMany()
+            .HasForeignKey(p => p.BrandId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Navigation(p => p.CategoryLinks)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.Navigation(p => p.Media)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.HasIndex(p => p.CategoryId);
+        builder.HasIndex(p => p.BrandId);
         builder.HasIndex(p => p.Status);
         builder.HasIndex(p => p.IsFeatured);
     }

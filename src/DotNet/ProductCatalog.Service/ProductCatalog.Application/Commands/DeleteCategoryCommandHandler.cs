@@ -6,7 +6,9 @@ using ProductCatalog.Domain.Repositories;
 
 namespace ProductCatalog.Application.Commands;
 
-public class DeleteCategoryCommandHandler : IRequestHandler<DeleteCategoryCommand, Result>
+public class DeleteCategoryCommandHandler :
+    IRequestHandler<DeleteCategoryCommand, Result>,
+    IRequestHandler<DeleteCategoryCommandTx, Result>
 {
     private readonly ICategoryRepository _categoryRepository;
 
@@ -14,6 +16,9 @@ public class DeleteCategoryCommandHandler : IRequestHandler<DeleteCategoryComman
     {
         _categoryRepository = categoryRepository;
     }
+
+    public Task<Result> Handle(DeleteCategoryCommandTx request, CancellationToken cancellationToken) =>
+        Handle((DeleteCategoryCommand)request, cancellationToken);
 
     public async Task<Result> Handle(DeleteCategoryCommand request, CancellationToken cancellationToken)
     {
@@ -28,6 +33,11 @@ public class DeleteCategoryCommandHandler : IRequestHandler<DeleteCategoryComman
         if (await _categoryRepository.AnyAsync(c => c.ParentId == request.Id, cancellationToken))
         {
             return Result.Failure(CategoryErrors.HasChildren);
+        }
+
+        if (await _categoryRepository.HasProductsAsync(request.Id, cancellationToken))
+        {
+            return Result.Failure(CategoryErrors.HasProducts);
         }
 
         await _categoryRepository.DeleteAsync(category, cancellationToken: cancellationToken);

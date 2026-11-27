@@ -10,9 +10,8 @@ export interface Brand {
 }
 
 /**
- * Brands featured on the home page. In a production build these would come
- * from the catalog API (brand/manufacturer endpoint); the shapes mirror what
- * `Product.manufacturer` already exposes.
+ * Featured-brand fallback for when the catalog API is unavailable. Live brand
+ * records are loaded by `useCatalogBrands`.
  */
 export const FEATURED_BRANDS: Brand[] = [
   { id: 'nike', name: 'Nike', slug: 'nike', monogram: 'NK', color: '#111111', productCount: 5 },
