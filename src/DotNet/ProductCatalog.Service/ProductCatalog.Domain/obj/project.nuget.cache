@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "a+/bl+fbClc=",
+  "dgSpecHash": "S/1kj/0EX40=",
   "success": true,
-  "projectFilePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj",
+  "projectFilePath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\zalam\\.nuget\\packages\\fluentvalidation\\10.3.4\\fluentvalidation.10.3.4.nupkg.sha512",
     "C:\\Users\\zalam\\.nuget\\packages\\fluentvalidation.dependencyinjectionextensions\\10.3.4\\fluentvalidation.dependencyinjectionextensions.10.3.4.nupkg.sha512",

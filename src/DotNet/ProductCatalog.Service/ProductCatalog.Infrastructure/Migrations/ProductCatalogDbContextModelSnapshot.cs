@@ -455,6 +455,188 @@ namespace ProductCatalog.Infrastructure.Migrations
                     b.ToTable("product_variant_options", (string)null);
                 });
 
+            modelBuilder.Entity("ProductCatalog.Domain.Entities.Reservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("uuid_generate_v4()");
+
+                    b.Property<DateTime?>("CommittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("committed_at");
+
+                    b.Property<DateTime>("Created")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<string>("ReleaseReason")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("release_reason");
+
+                    b.Property<DateTime?>("ReleasedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("released_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reservations");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_reservations_order_id");
+
+                    b.HasIndex("Status", "ExpiresAt")
+                        .HasDatabaseName("ix_reservations_status_expires_at")
+                        .HasFilter("status = 'active'");
+
+                    b.ToTable("reservations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reservations_committed_at", "(status = 'committed') = (committed_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_reservations_release_reason", "(status IN ('released', 'expired')) = (release_reason IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_reservations_released_at", "(status IN ('released', 'expired')) = (released_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_reservations_status", "status IN ('pending', 'active', 'committed', 'released', 'expired')");
+                        });
+                });
+
+            modelBuilder.Entity("ProductCatalog.Domain.Entities.ReservationLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("uuid_generate_v4()");
+
+                    b.Property<DateTime>("Created")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reservation_id");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated");
+
+                    b.Property<Guid>("VariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reservation_lines");
+
+                    b.HasIndex("VariantId")
+                        .HasDatabaseName("ix_reservation_lines_variant_id");
+
+                    b.HasIndex("ReservationId", "VariantId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reservation_lines_reservation_id_variant_id");
+
+                    b.ToTable("reservation_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reservation_lines_quantity_positive", "quantity > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ProductCatalog.Domain.Entities.StockItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("uuid_generate_v4()");
+
+                    b.Property<DateTime>("Created")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<decimal>("OnHand")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("on_hand");
+
+                    b.Property<decimal?>("ReorderPoint")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("reorder_point");
+
+                    b.Property<decimal>("Reserved")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("reserved");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasDefaultValue("system")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid>("VariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stock_items");
+
+                    b.HasIndex("VariantId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stock_items_variant_id");
+
+                    b.ToTable("stock_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_items_on_hand_nonnegative", "on_hand >= 0");
+
+                            t.HasCheckConstraint("ck_stock_items_reorder_point_nonnegative", "reorder_point IS NULL OR reorder_point >= 0");
+
+                            t.HasCheckConstraint("ck_stock_items_reserved_nonnegative", "reserved >= 0");
+
+                            t.HasCheckConstraint("ck_stock_items_reserved_within_on_hand", "reserved <= on_hand");
+                        });
+                });
+
             modelBuilder.Entity("ProductCatalog.Domain.Entities.Product", b =>
                 {
                     b.HasOne("ProductCatalog.Domain.Entities.Brand", null)
@@ -538,6 +720,33 @@ namespace ProductCatalog.Infrastructure.Migrations
                         .HasConstraintName("fk_product_variant_options_product_variants_variant_id");
                 });
 
+            modelBuilder.Entity("ProductCatalog.Domain.Entities.ReservationLine", b =>
+                {
+                    b.HasOne("ProductCatalog.Domain.Entities.Reservation", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_reservation_lines_reservations_reservation_id");
+
+                    b.HasOne("ProductCatalog.Domain.Entities.ProductVariant", null)
+                        .WithMany()
+                        .HasForeignKey("VariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reservation_lines_product_variants_variant_id");
+                });
+
+            modelBuilder.Entity("ProductCatalog.Domain.Entities.StockItem", b =>
+                {
+                    b.HasOne("ProductCatalog.Domain.Entities.ProductVariant", null)
+                        .WithOne()
+                        .HasForeignKey("ProductCatalog.Domain.Entities.StockItem", "VariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_items_product_variants_variant_id");
+                });
+
             modelBuilder.Entity("ProductCatalog.Domain.Entities.Product", b =>
                 {
                     b.Navigation("CategoryLinks");
@@ -557,6 +766,11 @@ namespace ProductCatalog.Infrastructure.Migrations
             modelBuilder.Entity("ProductCatalog.Domain.Entities.ProductVariant", b =>
                 {
                     b.Navigation("Options");
+                });
+
+            modelBuilder.Entity("ProductCatalog.Domain.Entities.Reservation", b =>
+                {
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }

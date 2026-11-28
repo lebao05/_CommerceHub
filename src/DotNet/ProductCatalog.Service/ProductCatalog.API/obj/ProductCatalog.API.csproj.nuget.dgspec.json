@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.API\\ProductCatalog.API.csproj": {}
+    "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.API\\ProductCatalog.API.csproj": {}
   },
   "projects": {
-    "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj": {
+    "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj",
+        "projectUniqueName": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj",
         "projectName": "BuildingBlocks.Application",
-        "projectPath": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj",
+        "projectPath": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj",
         "packagesPath": "C:\\Users\\zalam\\.nuget\\packages\\",
-        "outputPath": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\obj\\",
+        "outputPath": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -85,14 +85,14 @@
         }
       }
     },
-    "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj": {
+    "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj",
+        "projectUniqueName": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj",
         "projectName": "BuildingBlocks.Core",
-        "projectPath": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj",
+        "projectPath": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj",
         "packagesPath": "C:\\Users\\zalam\\.nuget\\packages\\",
-        "outputPath": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\obj\\",
+        "outputPath": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -184,14 +184,14 @@
         }
       }
     },
-    "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Infrastructure\\BuildingBlocks.Infrastructure.csproj": {
+    "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Infrastructure\\BuildingBlocks.Infrastructure.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Infrastructure\\BuildingBlocks.Infrastructure.csproj",
+        "projectUniqueName": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Infrastructure\\BuildingBlocks.Infrastructure.csproj",
         "projectName": "BuildingBlocks.Infrastructure",
-        "projectPath": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Infrastructure\\BuildingBlocks.Infrastructure.csproj",
+        "projectPath": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Infrastructure\\BuildingBlocks.Infrastructure.csproj",
         "packagesPath": "C:\\Users\\zalam\\.nuget\\packages\\",
-        "outputPath": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Infrastructure\\obj\\",
+        "outputPath": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Infrastructure\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -213,11 +213,11 @@
             "framework": "net6.0",
             "targetAlias": "net6.0",
             "projectReferences": {
-              "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj": {
-                "projectPath": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj"
+              "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj": {
+                "projectPath": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj"
               },
-              "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj": {
-                "projectPath": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj"
+              "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj": {
+                "projectPath": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj"
               }
             }
           }
@@ -399,6 +399,10 @@
               "target": "Package",
               "version": "[6.0.3, )"
             },
+            "OpenTelemetry.Extensions.Hosting": {
+              "target": "Package",
+              "version": "[1.6.0, )"
+            },
             "Polly": {
               "target": "Package",
               "version": "[7.2.2, )"
@@ -502,14 +506,14 @@
         }
       }
     },
-    "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.API\\ProductCatalog.API.csproj": {
+    "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.API\\ProductCatalog.API.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.API\\ProductCatalog.API.csproj",
+        "projectUniqueName": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.API\\ProductCatalog.API.csproj",
         "projectName": "ProductCatalog.API",
-        "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.API\\ProductCatalog.API.csproj",
+        "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.API\\ProductCatalog.API.csproj",
         "packagesPath": "C:\\Users\\zalam\\.nuget\\packages\\",
-        "outputPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.API\\obj\\",
+        "outputPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.API\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -531,11 +535,11 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj": {
-                "projectPath": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj"
+              "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj": {
+                "projectPath": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Application\\BuildingBlocks.Application.csproj"
               },
-              "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj": {
-                "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj"
+              "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj": {
+                "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj"
               },
               "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj": {
                 "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj"
@@ -1006,14 +1010,14 @@
         }
       }
     },
-    "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj": {
+    "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj",
+        "projectUniqueName": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj",
         "projectName": "ProductCatalog.Application",
-        "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj",
+        "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj",
         "packagesPath": "C:\\Users\\zalam\\.nuget\\packages\\",
-        "outputPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\obj\\",
+        "outputPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -1035,8 +1039,8 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj": {
-                "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj"
+              "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj": {
+                "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj"
               }
             }
           }
@@ -1365,14 +1369,14 @@
         }
       }
     },
-    "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj": {
+    "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj",
+        "projectUniqueName": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj",
         "projectName": "ProductCatalog.Domain",
-        "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj",
+        "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj",
         "packagesPath": "C:\\Users\\zalam\\.nuget\\packages\\",
-        "outputPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\obj\\",
+        "outputPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -1394,8 +1398,8 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj": {
-                "projectPath": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj"
+              "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj": {
+                "projectPath": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Core\\BuildingBlocks.Core.csproj"
               }
             }
           }
@@ -1739,14 +1743,14 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Infrastructure\\BuildingBlocks.Infrastructure.csproj": {
-                "projectPath": "d:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Infrastructure\\BuildingBlocks.Infrastructure.csproj"
+              "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Infrastructure\\BuildingBlocks.Infrastructure.csproj": {
+                "projectPath": "D:\\_commercehub\\src\\DotNet\\BuildingBlocks\\BuildingBlocks.Infrastructure\\BuildingBlocks.Infrastructure.csproj"
               },
-              "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj": {
-                "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj"
+              "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj": {
+                "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Application\\ProductCatalog.Application.csproj"
               },
-              "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj": {
-                "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj"
+              "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj": {
+                "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Domain\\ProductCatalog.Domain.csproj"
               }
             }
           }

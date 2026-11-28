@@ -39,14 +39,26 @@ Located in `Persistence/Configurations/`:
 
 5. **ProductVariantConfiguration**
    - Table: `product_variants`
-   - Unique SKU index
    - Decimal precision for prices (18,2)
    - Cascade delete for VariantOptions
-   - Indexes: ProductId, IsActive, Sku
+   - Indexes: ProductId, IsActive
 
 6. **ProductVariantOptionConfiguration**
    - Table: `product_variant_options`
    - Links variants to option values
+
+7. **StockItemConfiguration**
+   - Table: `stock_items`
+   - One stock balance per existing product variant
+   - Enforces nonnegative on-hand, reserved and reorder-point quantities
+
+8. **ReservationConfiguration**
+   - Table: `reservations`
+   - Persists order reservation state and its lifecycle timestamps
+
+9. **ReservationLineConfiguration**
+   - Table: `reservation_lines`
+   - Links reserved quantities to existing product variants
 
 ### Repositories
 Located in `Repositories/`:
@@ -134,6 +146,13 @@ Tables created:
 - `product_option_values`
 - `product_variants`
 - `product_variant_options`
+- `stock_items`
+- `reservations`
+- `reservation_lines`
 
 Extensions:
 - `uuid-ossp`
+
+Inventory references the existing `product_variants` table; the inventory
+migration does not create catalog projections, an outbox, or event-consumer
+deduplication tables.

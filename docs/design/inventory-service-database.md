@@ -1,20 +1,21 @@
-# Inventory Service — Database Design
+# Product Catalog Inventory — Database Design
 
-**Database:** `inventorydb`
-**Owner:** `Inventory.Service`
-**Audience:** anyone implementing or reviewing the inventory aggregate.
+**Database:** `productcatalog`
+**Owner:** `ProductCatalog.Service`
+**Audience:** anyone implementing or reviewing catalog inventory.
 
-This service supports **product variants** (size, color, etc.). The variant
-model is described in [`variants.md`](./variants.md). This document specifies
-the inventory side only.
+Inventory is stored in `ProductCatalog.Service`; there is no separate
+`Inventory.Service` or `inventorydb`. Existing `products` and
+`product_variants` tables remain the catalog source of truth. This document
+specifies the additional inventory tables.
 
 ## 1. Purpose
 
-The inventory service is the system of record for **physical stock**. It owns:
+`ProductCatalog.Service` is the system of record for **physical stock**. It owns:
 
 - The current on-hand and reserved balance per **variant**. A variant is one
   purchasable configuration of a product (e.g. "Red, Size M"), identified by
-  `product_variants.id` and its human-readable SKU.
+  `product_variants.id`.
 - A time-bounded reservation system that holds stock for orders between the
   moment the order is confirmed and the moment the order ships.
 
@@ -30,16 +31,16 @@ the history of *who ordered what* lives in `Order.Service`, and the history
 of *what was reserved* lives in `reservations`. See §9 for what is lost and
 when a ledger becomes worth adding back.
 
-It does **not** own the product catalog. Product names, descriptions, images
-and categories live in `ProductCatalog.Service`. The inventory service holds
-only what it needs to receive, store, pick and ship: a *projection* of catalog
-data, kept in sync via events.
+The inventory tables reference the existing catalog variants directly. There
+are no duplicate product or variant projection tables. SKU support is not part
+of this migration and must be added to the catalog before an integration
+payload requires it.
 
 ## 2. Schema overview
 
 ```
                   ┌──────────────┐    ┌──────────────────────┐
-                  │  products    │───▶│  product_variants    │  (projection of catalog)
+                  │  products    │───▶│  product_variants    │  (catalog source of truth)
                   └──────────────┘    └──────────┬───────────┘
                                                  │ id (variant_id)
                                          ┌───────▼──────────┐
@@ -48,48 +49,20 @@ data, kept in sync via events.
                                          └───────┬──────────┘
                                                  │
                           ┌──────────────────────┼──────────────────────┐
-                          │                      │                      │
-                   ┌──────▼──────┐        ┌──────▼──────┐        ┌──────▼──────┐
-                   │ reservations│        │ reservation_ │        │ outbox_     │
-                   │             │◀───────│   lines     │        │ messages    │
-                   └─────────────┘        └─────────────┘        └─────────────┘
+                          │                      │
+                   ┌──────▼──────┐        ┌──────▼──────┐
+                   │ reservations│◀───────│ reservation_ │
+                   │             │        │   lines     │
+                   └─────────────┘        └─────────────┘
 ```
 
 ## 3. Tables
 
-### 3.1 `products` and `product_variants` (projections)
+### 3.1 Existing catalog tables
 
-These are *projections* of `ProductCatalog.Service` data, kept in sync by
-`Product.Upserted` / `ProductVariant.Upserted` / `...Deleted` events. The
-inventory service holds only the slice of catalog data it needs to receive,
-store, pick and ship. The full option matrix (Color / Size / ...) is not
-projected here — that lives in the catalog and is rendered by the storefront.
-
-#### `products`
-
-| Column | Type | Notes |
-| --- | --- | --- |
-| `id` | `uuid` PK | mirrors catalog |
-| `name` | `varchar(256)` | for pick-list headers and warehouse documents |
-| `is_active` | `boolean` | mirrors catalog |
-| `last_synced_at` | `timestamptz` | |
-
-There is **no foreign key** to the catalog. The catalog's `id` is the
-natural key; the row exists only if a catalog event has been received.
-
-#### `product_variants`
-
-| Column | Type | Notes |
-| --- | --- | --- |
-| `id` | `uuid` PK | mirrors catalog; **this is the FK target everywhere in inventory** |
-| `product_id` | `uuid` FK→`products.id` | |
-| `is_active` | `boolean` | mirrors catalog; a deactivated variant refuses stock changes |
-| `last_synced_at` | `timestamptz` | |
-
-Indexes:
-
-- `IX_product_variants_product` on `(product_id)`.
-- `IX_product_variants_sku` on `(sku)`.
+`products` and `product_variants` are already owned by this service. Inventory
+rows reference `product_variants.id`; this migration adds no catalog
+projection or SKU field.
 
 ### 3.2 `stock_items`
 
@@ -100,10 +73,12 @@ written directly by every command that changes stock.
 | Column | Type | Notes |
 | --- | --- | --- |
 | `id` | `uuid` PK | |
-| `product_id` | `uuid` PK | |
 | `variant_id` | `uuid` FK→`product_variants.id` | one row per purchasable configuration |
-| `stock_quantity` | `numeric(18,4)` NULL | suggested replenishment qty |
-| `updated_at` | `timestamptz` | when the balance last changed |
+| `on_hand` | `numeric(18,4)` | physical stock |
+| `reserved` | `numeric(18,4)` | stock currently held for active reservations |
+| `reorder_point` | `numeric(18,4)` NULL | low-stock threshold |
+| `created` | `timestamptz` | |
+| `updated_at` | `timestamptz` NULL | when the balance last changed |
 | `updated_by` | `varchar(64)` | user id or `system` — who made the last change |
 
 Constraints:
@@ -134,17 +109,16 @@ was held and for which order*, and it outlives the change it caused on
 | `order_id` | `uuid` | the order service's order id (no FK) |
 | `status` | `varchar(16)` | `pending`, `active`, `committed`, `released`, `expired` |
 | `expires_at` | `timestamptz` | when the hold is automatically released if not committed |
-| `created_at` | `timestamptz` | |
+| `created` | `timestamptz` | |
 | `committed_at` | `timestamptz` NULL | |
 | `released_at` | `timestamptz` NULL | |
 | `release_reason` | `varchar(64)` NULL | `cancelled`, `expired`, `manual` |
-| `xmin` | `xid` | concurrency token |
+| `updated` | `timestamptz` NULL | |
 
 Constraints:
 
 - `CHECK (status IN ('pending','active','committed','released','expired'))`.
-- `CHECK ((committed_at IS NULL) <> (status = 'committed'))` and similar
-  tautologies to keep the timestamps consistent with the status.
+- The committed/released timestamps and release reason must match the status.
 
 Indexes:
 
@@ -161,9 +135,10 @@ more lines of an order, all from the same single warehouse.
 | --- | --- | --- |
 | `id` | `uuid` PK | |
 | `reservation_id` | `uuid` FK→`reservations.id` ON DELETE CASCADE | |
-| `product_id` | `uuid` PK | |
 | `variant_id` | `uuid` FK→`product_variants.id` | the purchasable configuration being held |
 | `quantity` | `numeric(18,4)` | positive |
+| `created` | `timestamptz` | |
+| `updated` | `timestamptz` NULL | |
 
 Constraints:
 
@@ -174,36 +149,12 @@ Indexes:
 
 - `IX_reservation_lines_variant` on `(variant_id)`.
 
-### 3.5 `outbox_messages`
+### 3.5 Messaging tables
 
-Provided by the building block, declared by this service. Same shape as in
-every other service.
-
-| Column | Type | Notes |
-| --- | --- | --- |
-| `id` | `uuid` PK | |
-| `message_type` | `varchar(256)` | full CLR type name |
-| `payload` | `jsonb` | the serialized event |
-| `headers` | `jsonb` | trace context, message id, causation id |
-| `created_at` | `timestamptz` | |
-| `published_at` | `timestamptz` NULL | set when the broker has acked |
-| `attempts` | `int` | for backoff |
-| `next_attempt_at` | `timestamptz` | |
-
-Indexes:
-
-- `IX_outbox_unpublished` on `(next_attempt_at) WHERE published_at IS NULL`.
-
-### 3.6 `processed_messages`
-
-Idempotency for inbound events. This table — not a movement ledger — is what
-makes event replay safe.
-
-| Column | Type | Notes |
-| --- | --- | --- |
-| `event_id` | `uuid` PK | from the `EventId` header |
-| `consumer` | `varchar(128)` | the consumer that processed it |
-| `processed_at` | `timestamptz` | |
+The initial inventory migration adds only `stock_items`, `reservations`, and
+`reservation_lines`. Outbox publishing and inbound event deduplication are not
+implemented by this change; add their tables when the corresponding messaging
+flows are introduced.
 
 ## 4. State transitions
 
@@ -222,8 +173,8 @@ makes event replay safe.
 ```
 
 `pending` is the brief window between "Order confirmed, ask inventory" and
-"inventory has run its check and deducted from reserved". A consumer that
-sees `pending` should not assume the hold is real yet.
+"inventory has run its check and deducted from reserved". It is not a real
+hold until the reservation becomes `active`.
 
 ## 5. Commands that change `stock_items`
 
@@ -257,21 +208,20 @@ only as the new balance plus `updated_by` / `updated_at`.
 
 ## 7. Concurrency rules
 
-1. **Reservation create / commit / release** open a transaction and run
+1. **Reservation create / commit / release and stock adjustments** open a
+   transaction and run
    `SELECT ... FOR UPDATE` on every `stock_items` row they touch. The
    `CHECK (reserved <= on_hand)` constraint is the last line of defence if
    the application logic has a bug.
-2. **Receipts and adjustments** do not need a lock — they increase `on_hand`,
-   which cannot violate the constraint.
-3. The `xmin` column on `stock_items` and `reservations` is mapped as a
-   concurrency token so optimistic-concurrency retries are possible when the
-   pessimistic lock is not enough (e.g. cache-miss path).
-4. **Replay safety** comes from `processed_messages`: a redelivered
-   `Order.Confirmed.v1` is recognised by `event_id` and skipped, so the
-   reservation is not created twice. There is no per-movement
-   `idempotency_key` — the event-level key is the only one.
+2. **Receipts** only increase `on_hand`; use an atomic database update so
+   concurrent receipts are not lost.
+3. Event replay safety will require an idempotency table when order event
+   consumers are implemented. The current entity migration does not add one.
 
-## 8. Events produced
+## 8. Planned events
+
+These events describe the intended integration contract; publishing them is
+not part of the current entity/database change.
 
 | Event | When | Payload |
 | --- | --- | --- |
@@ -281,22 +231,21 @@ only as the new balance plus `updated_by` / `updated_at`.
 | `Inventory.StockReleased.v1` | reservation released/expired | `reservationId`, `orderId`, `reason` |
 | `Inventory.StockLow.v1` | `on_hand - reserved <= reorder_point` | `variantId`, `sku`, `available` |
 
-## 9. Events consumed
+## 9. Planned event consumers
 
-| Event | Source | Effect |
+Order event handling is not part of the current entity/database change.
+Product data does not need to be projected because it is already in this
+service's catalog tables.
+
+| Event | Source | Intended effect |
 | --- | --- | --- |
-| `Product.Upserted.v1` | ProductCatalog | upsert `products` projection |
-| `Product.Deleted.v1` | ProductCatalog | soft-delete `products`; refuse stock changes |
-| `ProductVariant.Upserted.v1` | ProductCatalog | upsert `product_variants` projection |
-| `ProductVariant.Deleted.v1` | ProductCatalog | soft-delete the projection; refuse stock changes; existing stock remains until consumed |
-| `ProductVariant.PriceChanged.v1` | ProductCatalog | update `unit_price`; recompute reorder signals |
 | `Order.Confirmed.v1` | Order | attempt to create reservations for each line (by `variant_id`) |
 | `Order.Cancelled.v1` | Order | release any active reservations for that order |
 
 ## 10. Connection string
 
 ```
-Host=127.0.0.1;Port=5432;Database=inventorydb;Username=postgres;Password=...
+Host=127.0.0.1;Port=5432;Database=productcatalog;Username=...;Password=...
 ```
 
 ## 11. Open questions

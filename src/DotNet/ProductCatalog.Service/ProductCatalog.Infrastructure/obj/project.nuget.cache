@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "HWj4MMtWXpM=",
+  "dgSpecHash": "UCgyonNiKuc=",
   "success": true,
-  "projectFilePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+  "projectFilePath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\zalam\\.nuget\\packages\\apache.avro\\1.10.2\\apache.avro.1.10.2.nupkg.sha512",
     "C:\\Users\\zalam\\.nuget\\packages\\automapper\\16.2.0\\automapper.16.2.0.nupkg.sha512",
@@ -116,6 +116,10 @@
     "C:\\Users\\zalam\\.nuget\\packages\\newtonsoft.json.bson\\1.0.1\\newtonsoft.json.bson.1.0.1.nupkg.sha512",
     "C:\\Users\\zalam\\.nuget\\packages\\npgsql\\10.0.3\\npgsql.10.0.3.nupkg.sha512",
     "C:\\Users\\zalam\\.nuget\\packages\\npgsql.entityframeworkcore.postgresql\\10.0.3\\npgsql.entityframeworkcore.postgresql.10.0.3.nupkg.sha512",
+    "C:\\Users\\zalam\\.nuget\\packages\\opentelemetry\\1.6.0\\opentelemetry.1.6.0.nupkg.sha512",
+    "C:\\Users\\zalam\\.nuget\\packages\\opentelemetry.api\\1.6.0\\opentelemetry.api.1.6.0.nupkg.sha512",
+    "C:\\Users\\zalam\\.nuget\\packages\\opentelemetry.api.providerbuilderextensions\\1.6.0\\opentelemetry.api.providerbuilderextensions.1.6.0.nupkg.sha512",
+    "C:\\Users\\zalam\\.nuget\\packages\\opentelemetry.extensions.hosting\\1.6.0\\opentelemetry.extensions.hosting.1.6.0.nupkg.sha512",
     "C:\\Users\\zalam\\.nuget\\packages\\pipelines.sockets.unofficial\\2.2.0\\pipelines.sockets.unofficial.2.2.0.nupkg.sha512",
     "C:\\Users\\zalam\\.nuget\\packages\\polly\\7.2.2\\polly.7.2.2.nupkg.sha512",
     "C:\\Users\\zalam\\.nuget\\packages\\quikgraph\\2.3.0\\quikgraph.2.3.0.nupkg.sha512",
@@ -166,9 +170,9 @@
       "code": "NU1903",
       "level": "Warning",
       "message": "Package 'Apache.Avro' 1.10.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-868x-rg4c-cjqg",
-      "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "warningLevel": 1,
-      "filePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "filePath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "libraryId": "Apache.Avro",
       "targetGraphs": [
         "net10.0"
@@ -178,9 +182,9 @@
       "code": "NU1903",
       "level": "Warning",
       "message": "Package 'AutoMapper' 16.2.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-6vhm-j9h7-f9gh",
-      "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "warningLevel": 1,
-      "filePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "filePath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "libraryId": "AutoMapper",
       "targetGraphs": [
         "net10.0"
@@ -190,9 +194,9 @@
       "code": "NU1903",
       "level": "Warning",
       "message": "Package 'AutoMapper' 16.2.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-gpwp-5797-mjff",
-      "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "warningLevel": 1,
-      "filePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "filePath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "libraryId": "AutoMapper",
       "targetGraphs": [
         "net10.0"
@@ -202,9 +206,9 @@
       "code": "NU1903",
       "level": "Warning",
       "message": "Package 'MongoDB.Driver' 2.13.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-7j9m-j397-g4wx",
-      "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "warningLevel": 1,
-      "filePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "filePath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "libraryId": "MongoDB.Driver",
       "targetGraphs": [
         "net10.0"
@@ -213,10 +217,22 @@
     {
       "code": "NU1902",
       "level": "Warning",
-      "message": "Package 'SharpCompress' 0.23.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-6c8g-7p36-r338",
-      "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "message": "Package 'OpenTelemetry.Api' 1.6.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-g94r-2vxg-569j",
+      "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "warningLevel": 1,
-      "filePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "filePath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "libraryId": "OpenTelemetry.Api",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1902",
+      "level": "Warning",
+      "message": "Package 'SharpCompress' 0.23.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-6c8g-7p36-r338",
+      "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "warningLevel": 1,
+      "filePath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "libraryId": "SharpCompress",
       "targetGraphs": [
         "net10.0"
@@ -226,9 +242,9 @@
       "code": "NU1902",
       "level": "Warning",
       "message": "Package 'SharpCompress' 0.23.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-jp7f-grcv-6mjf",
-      "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "warningLevel": 1,
-      "filePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "filePath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "libraryId": "SharpCompress",
       "targetGraphs": [
         "net10.0"
@@ -238,9 +254,9 @@
       "code": "NU1902",
       "level": "Warning",
       "message": "Package 'Swashbuckle.AspNetCore.SwaggerUI' 6.2.3 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-qrmm-w75w-3wpx",
-      "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "warningLevel": 1,
-      "filePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "filePath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "libraryId": "Swashbuckle.AspNetCore.SwaggerUI",
       "targetGraphs": [
         "net10.0"
@@ -250,9 +266,9 @@
       "code": "NU1904",
       "level": "Warning",
       "message": "Package 'System.Drawing.Common' 5.0.0 has a known critical severity vulnerability, https://github.com/advisories/GHSA-rxg9-xrhp-64gj",
-      "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "warningLevel": 1,
-      "filePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "filePath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "libraryId": "System.Drawing.Common",
       "targetGraphs": [
         "net10.0"
@@ -262,9 +278,9 @@
       "code": "NU1902",
       "level": "Warning",
       "message": "Package 'System.IdentityModel.Tokens.Jwt' 6.10.0 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-59j7-ghrg-fj52",
-      "projectPath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "projectPath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "warningLevel": 1,
-      "filePath": "d:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
+      "filePath": "D:\\_commercehub\\src\\DotNet\\ProductCatalog.Service\\ProductCatalog.Infrastructure\\ProductCatalog.Infrastructure.csproj",
       "libraryId": "System.IdentityModel.Tokens.Jwt",
       "targetGraphs": [
         "net10.0"
