@@ -161,12 +161,12 @@ public class OutboxPublisher : BackgroundService
 }
 ```
 
-#### 3. Inventory Service - Reserve Stock
+#### 3. Merchandise Service Inventory Module - Reserve Stock
 
 ```csharp
 public class OrderCreatedEventHandler : IEventHandler<OrderCreatedEvent>
 {
-    private readonly InventoryDbContext _dbContext;
+    private readonly MerchandiseDbContext _dbContext;
     private readonly IMessageBroker _messageBroker;
     private readonly ILogger<OrderCreatedEventHandler> _logger;
     
@@ -474,7 +474,7 @@ public class ReservationExpirationService : BackgroundService
     private async Task ReleaseExpiredReservationsAsync()
     {
         using var scope = _serviceProvider.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<MerchandiseDbContext>();
         
         var expiredReservations = await dbContext.Reservations
             .Where(r => r.Status == ReservationStatus.Reserved && 

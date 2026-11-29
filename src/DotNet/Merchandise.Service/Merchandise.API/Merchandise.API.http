@@ -1,0 +1,130 @@
+@Merchandise.API_HostAddress = http://localhost:5209
+@accessToken = REPLACE_WITH_ACCESS_TOKEN
+@productId = REPLACE_WITH_EXISTING_PRODUCT_GUID
+@categoryId = REPLACE_WITH_EXISTING_CATEGORY_GUID
+@secondCategoryId = REPLACE_WITH_ANOTHER_CATEGORY_GUID
+@brandId = REPLACE_WITH_BRAND_GUID
+@optionId = REPLACE_WITH_PRODUCT_OPTION_GUID
+@valueId = REPLACE_WITH_PRODUCT_OPTION_VALUE_GUID
+
+GET {{Merchandise.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+### List product categories
+GET {{Merchandise.API_HostAddress}}/api/categories
+Accept: application/json
+
+### List brands
+GET {{Merchandise.API_HostAddress}}/api/brands
+Accept: application/json
+
+### Get a brand
+GET {{Merchandise.API_HostAddress}}/api/brands/{{brandId}}
+Accept: application/json
+
+### Create a brand
+POST {{Merchandise.API_HostAddress}}/api/brands
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Northwind Athletics",
+  "description": "Performance footwear and apparel"
+}
+
+### List products
+GET {{Merchandise.API_HostAddress}}/api/products
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Get a product and its options
+GET {{Merchandise.API_HostAddress}}/api/products/{{productId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+###
+
+### Create a product in multiple categories
+POST {{Merchandise.API_HostAddress}}/api/products
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Wireless Headphones",
+  "slug": "wireless-headphones",
+  "categoryId": "{{categoryId}}",
+  "categoryIds": ["{{categoryId}}", "{{secondCategoryId}}"],
+  "brandId": "{{brandId}}",
+  "description": "Bluetooth over-ear headphones"
+}
+
+###
+
+### Create a product option
+POST {{Merchandise.API_HostAddress}}/api/products/{{productId}}/options
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Color"
+}
+
+### Update a product option
+PUT {{Merchandise.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Colour"
+}
+
+### Delete a product option
+DELETE {{Merchandise.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}
+Authorization: Bearer {{accessToken}}
+
+### Create a product option value
+POST {{Merchandise.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}/values
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "value": "Red"
+}
+
+### Update a product option value
+PUT {{Merchandise.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}/values/{{valueId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "value": "Crimson"
+}
+
+### Delete a product option value
+DELETE {{Merchandise.API_HostAddress}}/api/products/{{productId}}/options/{{optionId}}/values/{{valueId}}
+Authorization: Bearer {{accessToken}}
+
+### Creating a fourth option returns 409 Conflict when the product has three
+POST {{Merchandise.API_HostAddress}}/api/products/{{productId}}/options
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Material"
+}
+
+### Update a product's basic information
+PUT {{Merchandise.API_HostAddress}}/api/products/{{productId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Updated Product",
+  "slug": "updated-product",
+  "categoryId": "{{categoryId}}",
+  "categoryIds": ["{{categoryId}}", "{{secondCategoryId}}"],
+  "brandId": "{{brandId}}",
+  "description": "Updated product description"
+}

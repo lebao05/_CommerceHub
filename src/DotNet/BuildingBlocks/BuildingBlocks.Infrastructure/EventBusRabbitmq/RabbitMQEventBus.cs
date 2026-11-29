@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using BuildingBlocks.Infrastructure.EventBus.Abstractions;
-using BuildingBlocks.Infrastructure.EventBus.Events;
+using BuildingBlocks.Application.EventBus.Abstractions;
+using BuildingBlocks.Application.EventBus.Events;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace BuildingBlocks.Core.Domain
 {
@@ -11,25 +12,36 @@ namespace BuildingBlocks.Core.Domain
         public DateTime? Updated { get; }
     }
 
-    public interface IAggregateRoot : IEntity
+    public interface IEntityWithDomainEvents : IEntity
     {
         public HashSet<EventBase> DomainEvents { get; }
+        public void AddDomainEvent(EventBase eventItem);
+        public void RemoveDomainEvent(EventBase eventItem);
     }
 
-    public abstract class EntityRootBase : EntityBase, IAggregateRoot
+    public interface IAggregateRoot : IEntityWithDomainEvents
     {
-        public HashSet<EventBase> DomainEvents { get; private set; }
+    }
+
+    public abstract class DomainEventEntityBase : EntityBase, IEntityWithDomainEvents
+    {
+        [NotMapped]
+        public HashSet<EventBase> DomainEvents { get; private set; } = new();
 
         public void AddDomainEvent(EventBase eventItem)
         {
-            DomainEvents ??= new HashSet<EventBase>();
+            ArgumentNullException.ThrowIfNull(eventItem);
             DomainEvents.Add(eventItem);
         }
 
         public void RemoveDomainEvent(EventBase eventItem)
         {
-            DomainEvents?.Remove(eventItem);
+            DomainEvents.Remove(eventItem);
         }
+    }
+
+    public abstract class EntityRootBase : DomainEventEntityBase, IAggregateRoot
+    {
     }
 
     public abstract class EntityBase : IEntity

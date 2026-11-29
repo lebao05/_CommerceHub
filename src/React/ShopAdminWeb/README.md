@@ -4,7 +4,7 @@ React admin UI built from `docs/APP-DESCRIPTION-FOR-UI.md` (Admin Panel)
 and `docs/SCREENS-BREAKDOWN.md` (Admin Screens 4.1–4.14).
 
 Sign-in uses the API Gateway's OIDC login and cookie-backed `/userinfo` endpoint.
-Product and category screens use ProductCatalog APIs through the gateway; other business-screen
+Product and category screens use Merchandise APIs through the gateway; other business-screen
 data remains mock data in `src/data/mock.js`.
 
 ## Run

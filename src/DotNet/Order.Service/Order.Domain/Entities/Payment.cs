@@ -1,5 +1,6 @@
 using BuildingBlocks.Core.Domain;
 using Order.Domain.Enums;
+using Order.Domain.Events;
 
 namespace Order.Domain.Entities;
 
@@ -8,7 +9,7 @@ namespace Order.Domain.Entities;
 /// and a new one is taken, the old row is marked void and a new row is
 /// created so payment history is preserved.
 /// </summary>
-public class Payment : EntityBase
+public class Payment : DomainEventEntityBase
 {
     public Guid OrderId { get; private set; }
     public PaymentProvider Provider { get; private set; }
@@ -41,6 +42,7 @@ public class Payment : EntityBase
             IdempotencyKey = idempotencyKey
         };
         payment.Updated = DateTime.UtcNow;
+        payment.RaiseStatusChangedEvent();
         return payment;
     }
 
@@ -51,6 +53,7 @@ public class Payment : EntityBase
         ProviderChargeId = providerChargeId ?? ProviderChargeId;
         AuthorizedAt = DateTime.UtcNow;
         Updated = DateTime.UtcNow;
+        RaiseStatusChangedEvent();
     }
 
     public void MarkCaptured()
@@ -59,6 +62,7 @@ public class Payment : EntityBase
         Status = PaymentStatus.Captured;
         CapturedAt = DateTime.UtcNow;
         Updated = DateTime.UtcNow;
+        RaiseStatusChangedEvent();
     }
 
     public void MarkFailed(string? failureReason = null)
@@ -68,6 +72,7 @@ public class Payment : EntityBase
         FailedAt = DateTime.UtcNow;
         FailureReason = failureReason;
         Updated = DateTime.UtcNow;
+        RaiseStatusChangedEvent();
     }
 
     public void MarkVoid()
@@ -75,6 +80,7 @@ public class Payment : EntityBase
         EnsureTransition(PaymentStatus.Void);
         Status = PaymentStatus.Void;
         Updated = DateTime.UtcNow;
+        RaiseStatusChangedEvent();
     }
 
     public void MarkRefunded()
@@ -82,7 +88,20 @@ public class Payment : EntityBase
         EnsureTransition(PaymentStatus.Refunded);
         Status = PaymentStatus.Refunded;
         Updated = DateTime.UtcNow;
+        RaiseStatusChangedEvent();
     }
+
+    private void RaiseStatusChangedEvent() =>
+        AddDomainEvent(new PaymentStatusChangedDomainEvent(
+            Id,
+            OrderId,
+            Provider,
+            Status,
+            Amount,
+            Currency,
+            ProviderChargeId,
+            FailureReason,
+            DateTime.UtcNow));
 
     private void EnsureTransition(PaymentStatus to)
     {

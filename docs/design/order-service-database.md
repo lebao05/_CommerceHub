@@ -24,7 +24,6 @@ those services by id and consumes their events.
    orders ──┬── order_items
             ├── order_status_history
             ├── shipping_address  (1:1, jsonb on orders)
-            ├── billing_address   (1:1, jsonb on orders)
             ├── payment           (1:1)
             ├── shipments ──── shipment_items
             └── outbox_messages
@@ -41,14 +40,11 @@ one or more shipments, one payment.
 | --- | --- | --- |
 | `id` | `uuid` PK | `gen_random_uuid()` |
 | `customer_id` | `uuid` | the identity service's user id (no FK) |
-| `customer_email` | `varchar(256)` | snapshot, in case the user is later deleted |
 | `customer_phone` | `varchar(32)` NULL | snapshot |
 | `order_status` | `varchar(24)` | state machine below |
-| `subtotal` | `numeric(18,4)` | sum of line items before tax |
-| `discount_total` | `numeric(18,4)` | negative or zero |
-| `tax_total` | `numeric(18,4)` | |
+| `subtotal` | `numeric(18,4)` | sum of line items |
 | `shipping_fee` | `numeric(18,4)` | |
-| `grand_total` | `numeric(18,4)` | `subtotal + discount_total + tax_total + shipping_fee` |
+| `grand_total` | `numeric(18,4)` | `subtotal + shipping_fee` |
 | `idempotency_key` | `varchar(128)` NULL | from the storefront; for safe retries |
 | `placed_at` | `timestamptz` | when the customer confirmed the cart |
 | `confirmed_at` | `timestamptz` NULL | when payment authorized and stock reserved |
@@ -57,7 +53,6 @@ one or more shipments, one payment.
 | `cancelled_at` | `timestamptz` NULL | |
 | `cancel_reason` | `varchar(128)` NULL | |
 | `shipping_address` | `jsonb` | full address, embedded value object |
-| `billing_address` | `jsonb` | full address, embedded value object |
 | `notes` | `varchar(1024)` NULL | from the customer |
 | `channel` | `varchar(16)` | `web`, `admin`, `api` |
 | `created_at` | `timestamptz` | |
@@ -69,11 +64,9 @@ Constraints:
 - `UNIQUE (order_number)`.
 - `UNIQUE (idempotency_key) WHERE idempotency_key IS NOT NULL` — partial index.
 - `CHECK (status IN (...))` — see state machine.
-- `CHECK (grand_total = subtotal + discount_total + tax_total + shipping_fee)`.
+- `CHECK (grand_total = subtotal + shipping_fee)`.
 - `CHECK (subtotal >= 0)`.
-- `CHECK (tax_total >= 0)`.
 - `CHECK (shipping_fee >= 0)`.
-- `CHECK (discount_total <= 0)`.
 
 Indexes:
 
@@ -98,8 +91,6 @@ See [`variants.md`](./variants.md) §4 for the snapshot strategy.
 | `product_name` | `varchar(256)` | **snapshot** of the product name |
 | `quantity` | `numeric(18,4)` | |
 | `unit_price` | `numeric(18,4)` | **snapshot** of the variant's price at order time |
-| `line_discount` | `numeric(18,4)` | line-level discount, ≤ 0 |
-| `line_total` | `numeric(18,4)` | `(unit_price * quantity) + line_discount` |
 | `reservation_id` | `uuid` NULL | the inventory service's reservation id, once reserved |
 
 Constraints:
@@ -282,7 +273,7 @@ sequenceDiagram
     participant C as Customer
     participant O as Order.Service
     participant P as Payment
-    participant I as Inventory.Service
+    participant I as Merchandise.Service (Inventory module)
 
     C->>O: POST /orders { variantId, quantity, ... }
     O->>O: Snapshot variant (name, sku, options, price)
@@ -306,12 +297,13 @@ Failure handling:
 - If `OrderConfirmed` is published but `StockReserved` never arrives, the
   `Order.Service` background job looks for orders in `confirmed` for more
   than N minutes and asks inventory for the reservation status.
-- If `OrderCancelled` is published, `Inventory.Service` releases any active
+- If `OrderCancelled` is published, the inventory module in
+  `Merchandise.Service` releases any active
   reservations. The order waits for `StockReleased` before going to
   `cancelled`.
 
 **Variant handling in the saga.** When the order is placed, the order
-service looks up the variant (sync call to `ProductCatalog` or cached
+service looks up the variant (sync call to `Merchandise` or cached
 projection) and writes `product_id`, `variant_id`, `product_name`,
 `variant_name`, `variant_sku`, `variant_options_snapshot` and
 `unit_price` onto the `order_items` row in the same transaction. Every
@@ -344,9 +336,9 @@ catalog to render the event.
 | `Inventory.StockReservationFailed.v1` | Inventory | mark order `failed`; record `failure_reason` |
 | `Inventory.StockCommitted.v1` | Inventory | create `shipment` + `shipment_items`; advance state |
 | `Inventory.StockReleased.v1` | Inventory | if a cancellation is in flight, finish it |
-| `ProductVariant.PriceChanged.v1` | ProductCatalog | update `order_items.unit_price` only for orders still in `pending`; if a line item in a pending order becomes unavailable or out of price range, surface a warning to the customer |
-| `ProductVariant.Upserted.v1` | ProductCatalog | refresh the local variant cache used for snapshotting |
-| `ProductVariant.Deleted.v1` | ProductCatalog | invalidate cached variants; do **not** alter historical `order_items` |
+| `ProductVariant.PriceChanged.v1` | Merchandise | update `order_items.unit_price` only for orders still in `pending`; if a line item in a pending order becomes unavailable or out of price range, surface a warning to the customer |
+| `ProductVariant.Upserted.v1` | Merchandise | refresh the local variant cache used for snapshotting |
+| `ProductVariant.Deleted.v1` | Merchandise | invalidate cached variants; do **not** alter historical `order_items` |
 
 ## 8. Idempotency
 

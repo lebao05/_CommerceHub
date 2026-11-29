@@ -11,11 +11,11 @@
   <Folder Name="/src/DotNet/Identity.Service/">
     <Project Path="src/DotNet/Identity.Service/Identity.Server/Identity.Server.csproj" />
   </Folder>
-  <Folder Name="/src/DotNet/ProductCatalog.Service/">
-    <Project Path="src/DotNet/ProductCatalog.Service/ProductCatalog.API/ProductCatalog.API.csproj" />
-    <Project Path="src/DotNet/ProductCatalog.Service/ProductCatalog.Application/ProductCatalog.Application.csproj" />
-    <Project Path="src/DotNet/ProductCatalog.Service/ProductCatalog.Domain/ProductCatalog.Domain.csproj" />
-    <Project Path="src/DotNet/ProductCatalog.Service/ProductCatalog.Infrastructure/ProductCatalog.Infrastructure.csproj" />
+  <Folder Name="/src/DotNet/Merchandise.Service/">
+    <Project Path="src/DotNet/Merchandise.Service/Merchandise.API/Merchandise.API.csproj" />
+    <Project Path="src/DotNet/Merchandise.Service/Merchandise.Application/Merchandise.Application.csproj" />
+    <Project Path="src/DotNet/Merchandise.Service/Merchandise.Domain/Merchandise.Domain.csproj" />
+    <Project Path="src/DotNet/Merchandise.Service/Merchandise.Infrastructure/Merchandise.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/DotNet/Notification.Service/">
     <Project Path="src/DotNet/Notification.Service/Notification.API/Notification.API.csproj" />
@@ -25,9 +25,6 @@
   </Folder>
   <Folder Name="/src/DotNet/Audit.Service/">
     <Project Path="src/DotNet/Audit.Service/Audit.API/Audit.API.csproj" />
-    <Project Path="src/DotNet/Audit.Service/Audit.Application/Audit.Application.csproj" />
-    <Project Path="src/DotNet/Audit.Service/Audit.Domain/Audit.Domain.csproj" />
-    <Project Path="src/DotNet/Audit.Service/Audit.Infrastructure/Audit.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/DotNet/Promotion.Service/">
     <Project Path="src/DotNet/Promotion.Service/Promotion.API/Promotion.API.csproj" />

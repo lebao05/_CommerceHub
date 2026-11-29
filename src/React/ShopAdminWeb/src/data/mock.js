@@ -116,7 +116,7 @@ export const banners = [
 export const services = [
   { name: 'API Gateway', port: 5000, status: 'Healthy', latency: '42ms', errors: '0.1%' },
   { name: 'Identity Service', port: 5001, status: 'Healthy', latency: '68ms', errors: '0.0%' },
-  { name: 'ProductCatalog Service', port: 5010, status: 'Healthy', latency: '55ms', errors: '0.2%' },
+  { name: 'Merchandise Service', port: 5010, status: 'Healthy', latency: '55ms', errors: '0.2%' },
   { name: 'Order Service', port: 5020, status: 'Degraded', latency: '310ms', errors: '1.1%' },
   { name: 'Payment Service', port: 5040, status: 'Healthy', latency: '120ms', errors: '1.8%' },
   { name: 'Inventory Service', port: 5050, status: 'Healthy', latency: '48ms', errors: '0.0%' },

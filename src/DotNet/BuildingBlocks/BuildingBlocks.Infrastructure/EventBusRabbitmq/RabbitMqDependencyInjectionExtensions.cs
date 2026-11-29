@@ -1,5 +1,6 @@
 using BuildingBlocks.Infrastructure.EventBusRabbitmq;
-using BuildingBlocks.Infrastructure.EventBus.Abstractions;
+using BuildingBlocks.Application.EventBus;
+using BuildingBlocks.Application.EventBus.Abstractions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

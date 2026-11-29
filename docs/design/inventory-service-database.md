@@ -1,17 +1,17 @@
 # Product Catalog Inventory — Database Design
 
 **Database:** `productcatalog`
-**Owner:** `ProductCatalog.Service`
+**Owner:** `Merchandise.Service`
 **Audience:** anyone implementing or reviewing catalog inventory.
 
-Inventory is stored in `ProductCatalog.Service`; there is no separate
+Inventory is stored in `Merchandise.Service`; there is no separate
 `Inventory.Service` or `inventorydb`. Existing `products` and
 `product_variants` tables remain the catalog source of truth. This document
 specifies the additional inventory tables.
 
 ## 1. Purpose
 
-`ProductCatalog.Service` is the system of record for **physical stock**. It owns:
+`Merchandise.Service` is the system of record for **physical stock**. It owns:
 
 - The current on-hand and reserved balance per **variant**. A variant is one
   purchasable configuration of a product (e.g. "Red, Size M"), identified by
@@ -28,7 +28,7 @@ If the business later needs a second warehouse, the migration path is given in
 **No movement ledger.** There is no append-only table of every stock change.
 `stock_items` holds the current balance and is itself the source of truth;
 the history of *who ordered what* lives in `Order.Service`, and the history
-of *what was reserved* lives in `reservations`. See §9 for what is lost and
+of *what was reserved* lives in `reservations`. See §11 for what is lost and
 when a ledger becomes worth adding back.
 
 The inventory tables reference the existing catalog variants directly. There

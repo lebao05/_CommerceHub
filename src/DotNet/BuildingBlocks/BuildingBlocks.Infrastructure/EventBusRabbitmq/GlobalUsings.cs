@@ -1,8 +1,8 @@
 global using System.Net.Sockets;
 global using System.Text;
 global using System.Text.Json;
-global using BuildingBlocks.Infrastructure.EventBus.Abstractions;
-global using BuildingBlocks.Infrastructure.EventBus.Events;
+global using BuildingBlocks.Application.EventBus.Abstractions;
+global using BuildingBlocks.Application.EventBus.Events;
 global using Microsoft.Extensions.Logging;
 global using Polly;
 global using RabbitMQ.Client;

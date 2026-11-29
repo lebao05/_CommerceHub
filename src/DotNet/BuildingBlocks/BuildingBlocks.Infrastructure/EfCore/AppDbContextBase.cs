@@ -15,10 +15,8 @@ public abstract class AppDbContextBase : DbContext, IDomainEventContext, IDbFaca
     public IEnumerable<EventBase> GetDomainEvents()
     {
         var domainEntities = ChangeTracker
-            .Entries<IAggregateRoot>()
-            .Where(x =>
-                x.Entity.DomainEvents != null &&
-                x.Entity.DomainEvents.Any())
+            .Entries<IEntityWithDomainEvents>()
+            .Where(x => x.Entity.DomainEvents.Any())
             .ToImmutableList();
 
         var domainEvents = domainEntities

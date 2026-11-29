@@ -127,7 +127,7 @@ export function CatalogProvider({ children }) {
     return product;
   }, []);
 
-  const addProductWithOptions = async ({ name, slug, categoryId, categoryIds, brandId, description, options }) => {
+  const addProduct = async ({ name, slug, categoryId, categoryIds, brandId, description }) => {
     const cleanName = name.trim();
     const cleanSlug = (slug || '').trim() || slugify(cleanName);
     const selectedCategoryIds = [...new Set(categoryIds?.length ? categoryIds : categoryId ? [categoryId] : [])];
@@ -143,11 +143,6 @@ export function CatalogProvider({ children }) {
       throw new Error('The specified category was not found.');
     }
 
-    const requestedOptions = options.filter((option) => option.name.trim());
-    if (requestedOptions.length > 3) {
-      throw new Error('A product can have at most three options.');
-    }
-
     const createdProduct = await catalogService.createProduct({
       name: cleanName,
       slug: cleanSlug,
@@ -159,23 +154,6 @@ export function CatalogProvider({ children }) {
     const productId = createdProduct?.id;
     if (!productId) {
       throw new Error('The product was created, but the API did not return its ID.');
-    }
-
-    try {
-      for (const option of requestedOptions) {
-        const createdOption = await catalogService.createProductOption(productId, {
-          name: option.name.trim(),
-        });
-        for (const value of option.values.filter((item) => item.value.trim())) {
-          await catalogService.createProductOptionValue(productId, createdOption.id, {
-            value: value.value.trim(),
-          });
-        }
-      }
-    } catch (error) {
-      await refreshCatalog(false).catch(() => {});
-      const detail = error instanceof Error ? error.message : 'Unknown API error.';
-      throw new Error(`Product ${productId} was created, but saving its options failed: ${detail}`);
     }
 
     await refreshCatalog(false);
@@ -270,7 +248,7 @@ export function CatalogProvider({ children }) {
     isLoading,
     loadError,
     refreshCatalog,
-    addProductWithOptions,
+    addProduct,
     updateProduct,
     addOption,
     updateOption,

@@ -25,7 +25,7 @@ Status legend:
         +--------+---------------------+--------+--------+--------+--------+
         |        |                     |        |        |        |        |
         v        v                     v        v        v        v        v
-   Identity  ProductCatalog.Service   Cart     Order   Payment  Search  Shipping
+   Identity  Merchandise.Service   Cart     Order   Payment  Search  Shipping
                     |
           +---------+----------+
           |         |          |
@@ -40,7 +40,7 @@ Status legend:
    Promotion/Coupon     Analytics (future)
 ```
 
-Communication is synchronous (REST/gRPC) for request/response calls through the gateway, and asynchronous (RabbitMQ/Kafka events) for cross-service workflows like checkout and notifications. The ProductCatalog host contains the Catalog, Inventory, and Review/Rating modules; its inventory schema remains in `inventorydb` as documented separately.
+Communication is synchronous (REST/gRPC) for request/response calls through the gateway, and asynchronous (RabbitMQ/Kafka events) for cross-service workflows like checkout and notifications. The Merchandise host contains the Catalog, Inventory, and Review/Rating modules; inventory tables share the existing `productcatalog` database.
 
 ---
 
@@ -52,7 +52,7 @@ Communication is synchronous (REST/gRPC) for request/response calls through the 
 |---|---------|--------|-----------------|
 | 1 | **Order.Service** | ✅ Scaffolded | Order creation, order lifecycle (PENDING → CONFIRMED → SHIPPED → DELIVERED), saga orchestration for checkout, compensation on failure |
 | 2 | **Payment.Service** | ✅ Scaffolded | Payment provider abstraction (`IPaymentProvider`), charge/refund, idempotent webhook handling |
-| 3 | **ProductCatalog.Service** | ✅ Scaffolded | Product catalog API; single host for Catalog, Inventory, and Review/Rating modules. Inventory and Review business APIs are not implemented yet. |
+| 3 | **Merchandise.Service** | ✅ Scaffolded | Product catalog API; single host for Catalog, Inventory, and Review/Rating modules. Inventory and Review business APIs are not implemented yet. |
 | 4 | **Cart.Service** | 📐 Designed | Shopping cart, cart items, price snapshot, Redis-backed — use cases in `docs/use-cases/04-cart-service-usecases.md` |
 | 5 | **Identity.Service** | 📐 Designed | Registration, login, JWT/OAuth2/OIDC, refresh tokens, roles — fully designed in `docs/IDENTITY-AND-GATEWAY-DESIGN.md` (Duende IdentityServer) |
 | 6 | **Notification.Service** | 📐 Designed | Email/SMS/push on order/payment/shipment events — use cases in `docs/use-cases/09-notification-service-usecases.md` |
@@ -65,7 +65,7 @@ Communication is synchronous (REST/gRPC) for request/response calls through the 
 | # | Service | Status | Responsibility |
 |---|---------|--------|-----------------|
 | 12 | **user-service** | ✅ Scaffolded | User profile management (NestJS) |
-| 13 | **inventory-service** | ✅ Scaffolded | Separate Node-side inventory service (NestJS); the .NET inventory domain is part of `ProductCatalog.Service` |
+| 13 | **inventory module** | — | Inventory entities belong in `Merchandise.Service`; there is no separate inventory host in this design |
 | 14 | **cart** | 📐 Designed (README only) | Shopping cart service |
 | 15 | **wishlist** | 📐 Designed (README only) | User wishlist management |
 | 16 | **notification** | 📐 Designed (README only) | Real-time notifications (email, SMS, push) |
@@ -96,11 +96,11 @@ Nothing scaffolded yet — only `README.md` and `database.md` exist. The DB sche
 
 ### 3.4 Cross-cutting / supporting capabilities (not standalone services, but must be coded inside the services above)
 
-These aren't separate deployable services — they're patterns that need to be implemented within Order, Payment, ProductCatalog (Inventory module), and the gateway:
+These aren't separate deployable services — they're patterns that need to be implemented within Order, Payment, Merchandise (Inventory module), and the gateway:
 
 | Capability | Where it lives | Why it matters |
 |---|---|---|
-| Saga (orchestration) | Order.Service | Coordinates Order → ProductCatalog (Inventory module) → Payment → Shipping, with compensation on failure |
+| Saga (orchestration) | Order.Service | Coordinates Order → Merchandise (Inventory module) → Payment → Shipping, with compensation on failure |
 | Outbox pattern | Order.Service, Payment.Service | Guarantees DB write + event publish happen atomically |
 | Idempotency | Payment.Service, Order.Service | Prevents duplicate charges/side effects from retried or duplicate events |
 | Correlation ID propagation | ApiGateway + all services | Lets you trace one request across the whole call chain |
@@ -124,11 +124,11 @@ Based on what's already scaffolded and the dependency chain in the checkout flow
 
 1. **Identity.Service** — nothing else can be properly secured (including the gateway) until auth exists.
 2. **ApiGateway** — needed before services can be safely exposed to a frontend.
-3. **ProductCatalog.Service** — Cart and Order both need product data to reference.
+3. **Merchandise.Service** — Cart and Order both need product data to reference.
 4. **Cart.Service** — sits between Product and Order in the checkout flow.
-5. Finish wiring **Order.Service ↔ ProductCatalog.Service (Inventory module) ↔ Payment.Service** (the inventory module is not a separate host).
+5. Finish wiring **Order.Service ↔ Merchandise.Service (Inventory module) ↔ Payment.Service** (the inventory module is not a separate host).
 6. **Notification.Service** — low risk, high demo value, plugs into events already being published.
-7. **Search.Service**, **Shipping.Service** — round out the MVP checklist in `docs/use-cases/00-USE-CASES-SUMMARY.md`; review functionality belongs to `ProductCatalog.Service`.
+7. **Search.Service**, **Shipping.Service** — round out the MVP checklist in `docs/use-cases/00-USE-CASES-SUMMARY.md`; review functionality belongs to `Merchandise.Service`.
 8. Go services (**rate-limiter**, **caching-proxy**, **metrics-collector**) — valuable but not blocking; pick these up once the core .NET/Node flow works end-to-end.
 
 ---

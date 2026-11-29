@@ -4,7 +4,7 @@ The single HTTP entry point in front of the CommerceHub services. It validates t
 issued by the identity server, decides whether the caller is allowed to make the request, forwards
 the request to the right service, and passes on who the caller is.
 
-ProductCatalog validates the forwarded access token itself as well as being protected by gateway
+Merchandise validates the forwarded access token itself as well as being protected by gateway
 policies. Other downstream services must add their own token validation before being exposed to
 direct traffic.
 
@@ -111,12 +111,12 @@ Four things worth stating plainly:
   it has any token, and it is the credential exchange itself — there is nothing to authenticate yet.
   The identity server applies its own authentication to the endpoints behind it. What the gateway
   adds there is a tighter rate limit and a log line.
-- **ProductCatalog validates tokens independently.** It trusts only access tokens issued by the
+- **Merchandise validates tokens independently.** It trusts only access tokens issued by the
   configured identity authority for audience `commercehub-api`. Product reads require `product.read`
   and a catalog-admin role; mutations require `product.write` and the same role. Category reads and
   health checks remain anonymous. Configure `Authentication:Authority` and `Authentication:Audience`
   for each deployment; the local authority is `http://localhost:5063/`. This currently covers
-  user-delegated access tokens, not client-credentials tokens. ProductCatalog derives the caller
+  user-delegated access tokens, not client-credentials tokens. Merchandise derives the caller
   only from its validated bearer token and does not trust identity headers from the gateway.
 
 ### Roles
@@ -328,7 +328,7 @@ there is no user behind it, so there is no account to suspend.
 ### Identity headers for legacy downstream services
 
 Legacy services behind the gateway read the caller's identity from headers, so the gateway writes
-them from the **validated** principal — never from a request header the caller chose. ProductCatalog
+them from the **validated** principal — never from a request header the caller chose. Merchandise
 is different: it validates the forwarded access token itself and ignores these identity headers.
 
 | Header | Claim | Notes |

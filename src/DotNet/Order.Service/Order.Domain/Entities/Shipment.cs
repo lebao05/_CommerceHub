@@ -1,5 +1,6 @@
 using BuildingBlocks.Core.Domain;
 using Order.Domain.Enums;
+using Order.Domain.Events;
 
 namespace Order.Domain.Entities;
 
@@ -7,7 +8,7 @@ namespace Order.Domain.Entities;
 /// One fulfilment parcel within an order (§3.5). Contains exactly the columns
 /// listed in the shipments table.
 /// </summary>
-public class Shipment : EntityBase
+public class Shipment : DomainEventEntityBase
 {
     public Guid OrderId { get; private set; }
     public ShipmentStatus Status { get; private set; }
@@ -31,6 +32,7 @@ public class Shipment : EntityBase
             ShippingFee = shippingFee
         };
         shipment.Updated = DateTime.UtcNow;
+        shipment.RaiseStatusChangedEvent();
         return shipment;
     }
 
@@ -44,12 +46,14 @@ public class Shipment : EntityBase
     {
         Status = ShipmentStatus.Picking;
         Updated = DateTime.UtcNow;
+        RaiseStatusChangedEvent();
     }
 
     public void MarkPacked()
     {
         Status = ShipmentStatus.Packed;
         Updated = DateTime.UtcNow;
+        RaiseStatusChangedEvent();
     }
 
     public void MarkShipped()
@@ -57,12 +61,14 @@ public class Shipment : EntityBase
         Status = ShipmentStatus.Shipped;
         ShippedAt = DateTime.UtcNow;
         Updated = DateTime.UtcNow;
+        RaiseStatusChangedEvent();
     }
 
     public void MarkInTransit()
     {
         Status = ShipmentStatus.InTransit;
         Updated = DateTime.UtcNow;
+        RaiseStatusChangedEvent();
     }
 
     public void MarkDelivered()
@@ -70,17 +76,31 @@ public class Shipment : EntityBase
         Status = ShipmentStatus.Delivered;
         DeliveredAt = DateTime.UtcNow;
         Updated = DateTime.UtcNow;
+        RaiseStatusChangedEvent();
     }
 
     public void MarkFailed()
     {
         Status = ShipmentStatus.Failed;
         Updated = DateTime.UtcNow;
+        RaiseStatusChangedEvent();
     }
 
     public void MarkReturned()
     {
         Status = ShipmentStatus.Returned;
         Updated = DateTime.UtcNow;
+        RaiseStatusChangedEvent();
     }
+
+    private void RaiseStatusChangedEvent() =>
+        AddDomainEvent(new ShipmentStatusChangedDomainEvent(
+            Id,
+            OrderId,
+            Status,
+            Carrier,
+            ShippedAt,
+            DeliveredAt,
+            ShippingFee,
+            DateTime.UtcNow));
 }

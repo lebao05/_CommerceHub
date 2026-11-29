@@ -3,9 +3,9 @@ using BuildingBlocks.Core.Domain;
 namespace Order.Domain.ValueObjects;
 
 /// <summary>
-/// Full postal address embedded as jsonb on orders.shipping_address /
-/// orders.billing_address (order-service-database.md §3.1). Mapped as an
-/// EF Core owned type; never a separate table.
+/// Full postal address embedded as jsonb on orders.shipping_address
+/// (order-service-database.md §3.1). Mapped as an EF Core owned type; never
+/// a separate table.
 /// </summary>
 public class Address : ValueObject
 {

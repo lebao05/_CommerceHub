@@ -1,9 +1,20 @@
+using System.Text.Json;
+using Order.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddOrderInfrastructure();
+builder.Services
+    .AddRabbitMqEventBus(builder.Configuration, "EventBus")
+    .ConfigureJsonOptions(options =>
+    {
+        options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+        options.PropertyNameCaseInsensitive = true;
+    });
 
 var app = builder.Build();
 
