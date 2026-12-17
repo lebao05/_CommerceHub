@@ -1,10 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using BuildingBlocks.Infrastructure.EfCore;
+using BuildingBlocks.Infrastructure.Outbox;
 using Merchandise.Domain.Entities;
 
 namespace Merchandise.Infrastructure.Persistence;
 
-public class MerchandiseDbContext : AppDbContextBase
+public class MerchandiseDbContext : OutboxDbContextBase
 {
     public MerchandiseDbContext(DbContextOptions<MerchandiseDbContext> options)
         : base(options)

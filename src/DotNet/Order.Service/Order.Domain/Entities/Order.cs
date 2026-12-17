@@ -52,7 +52,7 @@ public class Order : EntityRootBase
         {
             CustomerId = customerId,
             CustomerPhone = customerPhone,
-            OrderStatus = OrderStatus.Pending,
+            OrderStatus = OrderStatus.Submitted,
             Subtotal = 0,
             ShippingFee = shippingFee,
             GrandTotal = shippingFee,
@@ -63,11 +63,6 @@ public class Order : EntityRootBase
             Channel = channel
         };
         order.Updated = DateTime.UtcNow;
-        order.AddDomainEvent(new OrderStartedDomainEvent(
-            order.Id,
-            order.CustomerId,
-            order.Channel,
-            order.PlacedAt));
         return order;
     }
 
@@ -114,6 +109,49 @@ public class Order : EntityRootBase
         _shipments.Add(shipment);
         Updated = DateTime.UtcNow;
         return shipment;
+    }
+
+    public void ScheduleValidation(DateTime dueAt)
+    {
+        if (OrderStatus != OrderStatus.Submitted || dueAt.Kind != DateTimeKind.Utc)
+            throw new InvalidOperationException("Only submitted orders can schedule validation at a UTC time.");
+        AddDomainEvent(new OrderSubmittedDomainEvent(Id, dueAt));
+        RaiseStatusChangedEvent();
+    }
+
+    public void MarkAwaitingValidation()
+    {
+        EnsureTransition(OrderStatus.AwaitingValidation);
+        OrderStatus = OrderStatus.AwaitingValidation;
+        Updated = DateTime.UtcNow;
+        RaiseAwaitingValidationEvent();
+        RaiseStatusChangedEvent();
+    }
+
+    /// <summary>
+    /// Announces that the assembled order lines are ready for a stock check.
+    /// </summary>
+    public void RaiseAwaitingValidationEvent()
+    {
+        AddDomainEvent(new OrderStatusChangedToAwaitingValidationDomainEvent(
+            Id,
+            _items.Select(item => new OrderItemEventData(
+                item.ProductId,
+                item.VariantId,
+                item.ProductName,
+                item.Quantity,
+                item.UnitPrice)).ToArray()));
+    }
+
+    public void MarkStockConfirmed()
+    {
+        // Stock being reserved moves the order to StockConfirmed; payment authorization
+        // (MarkConfirmed) is what moves it on to Confirmed.
+        EnsureTransition(OrderStatus.StockConfirmed);
+        OrderStatus = OrderStatus.StockConfirmed;
+        Updated = DateTime.UtcNow;
+        AddDomainEvent(new OrderStatusChangedToStockConfirmedDomainEvent(Id));
+        RaiseStatusChangedEvent();
     }
 
     public void MarkConfirmed()
@@ -174,6 +212,7 @@ public class Order : EntityRootBase
         CancelledAt = DateTime.UtcNow;
         CancelReason = reason;
         Updated = DateTime.UtcNow;
+        AddDomainEvent(new OrderCancelledDomainEvent(Id, reason));
         RaiseStatusChangedEvent();
     }
 
@@ -181,9 +220,12 @@ public class Order : EntityRootBase
     {
         var allowed = (OrderStatus, to) switch
         {
-            (OrderStatus.Pending, OrderStatus.Confirmed) => true,
-            (OrderStatus.Pending, OrderStatus.Failed) => true,
-            (OrderStatus.Pending, OrderStatus.Cancelled) => true,
+            (OrderStatus.Submitted, OrderStatus.AwaitingValidation) => true,
+            (OrderStatus.Submitted, OrderStatus.Cancelled) => true,
+            (OrderStatus.AwaitingValidation, OrderStatus.StockConfirmed) => true,
+            (OrderStatus.AwaitingValidation, OrderStatus.Cancelled) => true,
+            (OrderStatus.StockConfirmed, OrderStatus.Confirmed) => true,
+            (OrderStatus.StockConfirmed, OrderStatus.Cancelled) => true,
             (OrderStatus.Confirmed, OrderStatus.PartiallyShipped) => true,
             (OrderStatus.Confirmed, OrderStatus.Shipped) => true,
             (OrderStatus.Confirmed, OrderStatus.Cancelled) => true,

@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using BuildingBlocks.Infrastructure.EfCore;
+using BuildingBlocks.Infrastructure.Outbox;
+using Merchandise.Infrastructure.Eventing;
 using BuildingBlocks.Infrastructure.FileStorage;
 using Merchandise.Infrastructure.Behaviors;
 using Merchandise.Infrastructure.Persistence;
@@ -21,6 +23,8 @@ public static class DependencyInjection
             connectionString,
             registerDefaultTransactionBehavior: false);
 
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(StockResultOutboxHandler).Assembly));
+        services.AddOutboxProcessor<MerchandiseDbContext>();
         services.AddAwsS3FileStorage(configuration);
 
         // Register our own TxBehavior to override the one in BuildingBlocks (which has issues)

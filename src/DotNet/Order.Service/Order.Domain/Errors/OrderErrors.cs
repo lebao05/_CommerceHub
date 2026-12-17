@@ -35,4 +35,16 @@ public static class OrderErrors
 
     public static readonly Error InvalidPaymentTransition =
         new("Order.InvalidPaymentTransition", "The requested payment status transition is not allowed.");
+
+    public static readonly Error InvalidChannel =
+        new("Order.InvalidChannel", "The requested order channel is not supported.");
+
+    public static readonly Error VariantUnavailable =
+        new("Order.VariantUnavailable", "One or more requested product variants are unavailable.");
+
+    public static readonly Error InvalidLineQuantity =
+        new("Order.InvalidLineQuantity", "Every order line must have a quantity greater than zero.");
+
+    public static readonly Error StockRejected =
+        new("Order.StockRejected", "One or more order lines could not be reserved from stock.");
 }

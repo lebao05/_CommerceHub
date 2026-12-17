@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package commercehub.variants.v1;
+
+option csharp_namespace = "CommerceHub.Contracts.Variants.V1";
+
+// Read-only catalog lookup used by checkout to snapshot product name and price onto order lines.
+// Served by Merchandise.Service, consumed by Order.Service.
+service VariantLookup {
+  rpc GetVariants (GetVariantsRequest) returns (GetVariantsResponse);
+}
+
+message GetVariantsRequest {
+  repeated string variant_ids = 1;
+}
+
+message GetVariantsResponse {
+  // Only variants that exist and are active are returned; callers must treat a missing id as
+  // unavailable and reject the order.
+  repeated VariantSnapshot variants = 1;
+}
+
+message VariantSnapshot {
+  string variant_id = 1;
+  string product_id = 2;
+  string product_name = 3;
+  // Decimal serialized with the invariant culture to keep money exact.
+  string unit_price = 4;
+  bool is_active = 5;
+}

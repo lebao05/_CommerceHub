@@ -7,6 +7,8 @@ using Merchandise.API.Controllers;
 using Merchandise.API.Contracts;
 using Merchandise.Infrastructure;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
+using Merchandise.API.Grpc;
+using Merchandise.Infrastructure.Eventing;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -70,7 +72,8 @@ builder.Services
     {
         options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         options.PropertyNameCaseInsensitive = true;
-    });
+    })
+    .AddSubscription<OrderStatusChangedToAwaitingValidationIntegrationEvent, CheckOrderStockHandler>();
 builder.Services.Configure<ProductMediaUploadOptions>(
     builder.Configuration.GetSection(ProductMediaUploadOptions.SectionName));
 builder.Services.AddControllers()
@@ -81,6 +84,7 @@ builder.Services.AddControllers()
     });
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
+builder.Services.AddGrpc();
 
 builder.Services
     .AddEndpointsApiExplorer()
@@ -100,6 +104,7 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapGrpcService<VariantLookupGrpcService>();
 
 app.Run();
 

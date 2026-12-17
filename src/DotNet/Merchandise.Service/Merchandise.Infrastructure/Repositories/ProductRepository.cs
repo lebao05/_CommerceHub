@@ -15,6 +15,23 @@ public class ProductRepository : RepositoryBase<MerchandiseDbContext, Product>, 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
         DbContext.SaveChangesAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<VariantSnapshotRow>> GetVariantSnapshotsAsync(
+        IReadOnlyCollection<Guid> variantIds,
+        CancellationToken cancellationToken = default)
+    {
+        return await (from variant in DbContext.ProductVariants
+                      join product in DbContext.Products on variant.ProductId equals product.Id
+                      where variantIds.Contains(variant.Id)
+                      select new VariantSnapshotRow(
+                          variant.Id,
+                          product.Id,
+                          product.Name,
+                          variant.Price,
+                          variant.IsActive))
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Product>> GetAllWithOptionsAsync(
         CancellationToken cancellationToken = default)
     {

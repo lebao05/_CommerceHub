@@ -19,12 +19,6 @@ public sealed class OrderDomainEventIntegrationHandler : INotificationHandler<Ev
     {
         return notification.Event switch
         {
-            OrderStartedDomainEvent started => _eventBus.PublishAsync(
-                new OrderStartedIntegrationEvent(
-                    started.OrderId,
-                    started.CustomerId,
-                    started.Channel.ToString(),
-                    started.PlacedAt)),
             OrderStatusChangedDomainEvent changed => _eventBus.PublishAsync(
                 new OrderStatusChangedIntegrationEvent(
                     changed.OrderId,
@@ -62,8 +56,7 @@ public sealed class OrderDomainEventIntegrationHandler : INotificationHandler<Ev
                     changed.DeliveredAt,
                     changed.ShippingFee,
                     changed.OccurredAt)),
-            _ => throw new NotSupportedException(
-                $"No integration event mapping exists for domain event '{notification.Event.GetType().FullName}'.")
+            _ => Task.CompletedTask
         };
     }
 }

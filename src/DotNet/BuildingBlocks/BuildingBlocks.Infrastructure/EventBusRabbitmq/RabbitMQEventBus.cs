@@ -40,7 +40,7 @@ public sealed class RabbitMQEventBus : IEventBus, IDisposable, IHostedService
         _subscriptionInfo = subscriptionOptions.Value;
     }
 
-    public Task PublishAsync(IntegrationEvent @event)
+    public async Task PublishAsync(IntegrationEvent @event)
     {
         ArgumentNullException.ThrowIfNull(@event);
 
@@ -51,15 +51,17 @@ public sealed class RabbitMQEventBus : IEventBus, IDisposable, IHostedService
                 retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)));
 
         var routingKey = @event.GetType().Name;
-        using var channel = _rabbitMQConnection?.CreateModel()
-            ?? throw new InvalidOperationException("RabbitMQ connection is not open.");
-
-        channel.ExchangeDeclare(exchange: ExchangeName, type: "direct");
         var body = SerializeMessage(@event);
         var activityName = $"{routingKey} publish";
 
-        return policy.ExecuteAsync(() =>
+        await policy.ExecuteAsync(() =>
         {
+            using var channel = _rabbitMQConnection?.CreateModel()
+                ?? throw new InvalidOperationException("RabbitMQ connection is not open.");
+            channel.ExchangeDeclare(exchange: ExchangeName, type: "direct");
+            channel.ConfirmSelect();
+            var returned = 0;
+            channel.BasicReturn += (_, _) => Interlocked.Exchange(ref returned, 1);
             using var activity = _activitySource.StartActivity(activityName, ActivityKind.Producer);
             var contextToInject = activity?.Context ?? Activity.Current?.Context ?? default;
             var properties = channel.CreateBasicProperties();
@@ -75,9 +77,12 @@ public sealed class RabbitMQEventBus : IEventBus, IDisposable, IHostedService
             channel.BasicPublish(
                 exchange: ExchangeName,
                 routingKey: routingKey,
-                mandatory: true,
+                mandatory: @event is IRequiresSubscriber,
                 basicProperties: properties,
                 body: body);
+            channel.WaitForConfirmsOrDie(TimeSpan.FromSeconds(10));
+            if (Volatile.Read(ref returned) != 0)
+                throw new InvalidOperationException($"No queue is bound for event '{routingKey}'.");
 
             return Task.CompletedTask;
         });
@@ -139,6 +144,8 @@ public sealed class RabbitMQEventBus : IEventBus, IDisposable, IHostedService
         {
             _logger.LogWarning(exception, "Error processing RabbitMQ message.");
             SetExceptionTags(activity, exception);
+            _consumerChannel?.BasicNack(eventArgs.DeliveryTag, multiple: false, requeue: true);
+            return;
         }
 
         _consumerChannel?.BasicAck(eventArgs.DeliveryTag, multiple: false);
@@ -188,49 +195,36 @@ public sealed class RabbitMQEventBus : IEventBus, IDisposable, IHostedService
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _ = Task.Factory.StartNew(() =>
+        cancellationToken.ThrowIfCancellationRequested();
+        _logger.LogInformation("Starting RabbitMQ connection");
+        _rabbitMQConnection = _serviceProvider.GetRequiredService<IConnection>();
+        if (!_rabbitMQConnection.IsOpen)
         {
-            try
-            {
-                _logger.LogInformation("Starting RabbitMQ connection on a background thread");
-                _rabbitMQConnection = _serviceProvider.GetRequiredService<IConnection>();
-                if (!_rabbitMQConnection.IsOpen)
-                {
-                    return;
-                }
+            throw new InvalidOperationException("RabbitMQ connection is not open.");
+        }
 
-                _consumerChannel = _rabbitMQConnection.CreateModel();
-                _consumerChannel.CallbackException += (_, args) =>
-                    _logger.LogWarning(args.Exception, "Error with RabbitMQ consumer channel");
+        _consumerChannel = _rabbitMQConnection.CreateModel();
+        _consumerChannel.CallbackException += (_, args) =>
+            _logger.LogWarning(args.Exception, "Error with RabbitMQ consumer channel");
+        _consumerChannel.ExchangeDeclare(exchange: ExchangeName, type: "direct");
+        _consumerChannel.QueueDeclare(
+            queue: _queueName,
+            durable: true,
+            exclusive: false,
+            autoDelete: false,
+            arguments: null);
 
-                _consumerChannel.ExchangeDeclare(exchange: ExchangeName, type: "direct");
-                _consumerChannel.QueueDeclare(
-                    queue: _queueName,
-                    durable: true,
-                    exclusive: false,
-                    autoDelete: false,
-                    arguments: null);
+        foreach (var eventName in _subscriptionInfo.EventTypes.Keys)
+        {
+            _consumerChannel.QueueBind(
+                queue: _queueName,
+                exchange: ExchangeName,
+                routingKey: eventName);
+        }
 
-                var consumer = new AsyncEventingBasicConsumer(_consumerChannel);
-                consumer.Received += OnMessageReceived;
-                _consumerChannel.BasicConsume(
-                    queue: _queueName,
-                    autoAck: false,
-                    consumer: consumer);
-
-                foreach (var eventName in _subscriptionInfo.EventTypes.Keys)
-                {
-                    _consumerChannel.QueueBind(
-                        queue: _queueName,
-                        exchange: ExchangeName,
-                        routingKey: eventName);
-                }
-            }
-            catch (Exception exception)
-            {
-                _logger.LogError(exception, "Error starting RabbitMQ connection");
-            }
-        }, TaskCreationOptions.LongRunning);
+        var consumer = new AsyncEventingBasicConsumer(_consumerChannel);
+        consumer.Received += OnMessageReceived;
+        _consumerChannel.BasicConsume(queue: _queueName, autoAck: false, consumer: consumer);
 
         return Task.CompletedTask;
     }
