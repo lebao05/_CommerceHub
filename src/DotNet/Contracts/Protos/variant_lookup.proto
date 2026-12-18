@@ -28,4 +28,12 @@ message VariantSnapshot {
   string unit_price = 4;
   bool is_active = 5;
   repeated string category_ids = 6;
+  // Current available stock (on hand minus reserved), serialized as an invariant decimal.
+  string available_stock = 7;
+  repeated VariantOption options = 8;
+}
+
+message VariantOption {
+  string name = 1;
+  string value = 2;
 }

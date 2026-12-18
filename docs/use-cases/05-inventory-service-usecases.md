@@ -214,7 +214,6 @@
    - Threshold
    - Timestamp
 4. System updates last alert timestamp
-5. Notification Service sends alert to seller/admin
 
 **Alternative Flow**:
 - 2a. Alert recently sent → Skip to avoid spam

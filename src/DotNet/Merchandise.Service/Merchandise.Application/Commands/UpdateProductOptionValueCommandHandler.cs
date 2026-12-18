@@ -20,6 +20,7 @@ public sealed class UpdateProductOptionValueCommandHandler
         UpdateProductOptionValueCommand request,
         CancellationToken cancellationToken)
     {
+        if (request.Price is null or < 0) return Result.Failure(ProductOptionErrors.InvalidPrice);
         if (string.IsNullOrWhiteSpace(request.Value))
         {
             return Result.Failure(ProductOptionErrors.ValueRequired);
@@ -57,6 +58,12 @@ public sealed class UpdateProductOptionValueCommandHandler
         }
 
         value.UpdateValue(request.Value);
+        value.UpdatePrice(request.Price.Value);
+        if (product.RequiresGeneratedVariants && product.Options.SelectMany(item => item.Values).All(item => item.Price.HasValue))
+        {
+            try { _productRepository.AddStockItems(product.GenerateMissingVariants(product.Variants.FirstOrDefault()?.Price ?? request.Price.Value)); }
+            catch (InvalidOperationException) { return Result.Failure(ProductErrors.InvalidVariants); }
+        }
         await _productRepository.SaveChangesAsync(cancellationToken);
 
         return Result.Success();

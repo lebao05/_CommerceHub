@@ -391,6 +391,11 @@ namespace Merchandise.Infrastructure.Migrations
                         .HasColumnName("created")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("price");
+
                     b.Property<Guid>("ProductOptionId")
                         .HasColumnType("uuid")
                         .HasColumnName("product_option_id");

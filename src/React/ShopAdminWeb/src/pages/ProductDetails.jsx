@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useCatalog } from '../store/catalog.jsx';
 import Badge from '../components/Badge.jsx';
+import ProductOperations from '../components/ProductOperations.jsx';
 
 export default function ProductDetails() {
   const { id } = useParams();
@@ -27,6 +28,8 @@ export default function ProductDetails() {
   const [detailLoading, setDetailLoading] = useState(true);
   const [form, setForm] = useState({ name: '', slug: '', categoryIds: [], brandId: '', description: '' });
   const [optionName, setOptionName] = useState('');
+  const [firstValue, setFirstValue] = useState('');
+  const [firstPrice, setFirstPrice] = useState('');
   const [optionDrafts, setOptionDrafts] = useState({});
   const [valueInputs, setValueInputs] = useState({});
   const [valueDrafts, setValueDrafts] = useState({});
@@ -95,8 +98,12 @@ export default function ProductDetails() {
   });
 
   const createOption = () => runMutation(async () => {
-    await addOption(product.id, optionName);
+    if (product.status !== 'Draft' && (!firstValue.trim() || firstPrice === ''))
+      throw new Error('Provide an initial value and price for the new option.');
+    await addOption(product.id, optionName, firstValue.trim()
+      ? [{value:firstValue.trim(),price:Number(firstPrice)}] : undefined, firstValue.trim() || undefined);
     setOptionName('');
+    setFirstValue('');setFirstPrice('');
   });
 
   const saveOption = (option) => runMutation(() =>
@@ -108,18 +115,21 @@ export default function ProductDetails() {
   };
 
   const createValue = (optionId) => runMutation(async () => {
-    const value = valueInputs[optionId] ?? '';
-    await addOptionValue(product.id, optionId, value);
-    setValueInputs((state) => ({ ...state, [optionId]: '' }));
+    const draft = valueInputs[optionId] ?? { value: '', price: '' };
+    if (!draft.value.trim() || draft.price === '' || !Number.isFinite(Number(draft.price)) || Number(draft.price) < 0) {
+      throw new Error('Enter an option value and a price of zero or greater.');
+    }
+    await addOptionValue(product.id, optionId, draft.value, Number(draft.price));
+    setValueInputs((state) => ({ ...state, [optionId]: { value: '', price: '' } }));
   });
 
-  const saveValue = (option, value) => runMutation(() =>
-    updateOptionValue(
-      product.id,
-      option.id,
-      value.id,
-      valueDrafts[value.id] ?? value.value,
-    ));
+  const saveValue = (option, value) => runMutation(() => {
+    const draft = valueDrafts[value.id] ?? { value: value.value, price: value.price == null ? '' : String(value.price) };
+    if (!draft.value.trim() || draft.price === '' || !Number.isFinite(Number(draft.price)) || Number(draft.price) < 0) {
+      throw new Error('Enter an option value and a price of zero or greater.');
+    }
+    return updateOptionValue(product.id, option.id, value.id, draft.value, Number(draft.price));
+  });
 
   const deleteValue = (option, value) => runMutation(() =>
     removeOptionValue(product.id, option.id, value.id));
@@ -168,6 +178,7 @@ export default function ProductDetails() {
         </div>
         <p style={{ marginBottom: 0 }}>{product.description || 'No description.'}</p>
       </div>
+      <ProductOperations product={product} refresh={()=>loadProductById(product.id)}/>
       <div className="card" style={{ marginBottom: 16 }}>
         <h3>Product information</h3>
         <div className="form-grid">
@@ -212,6 +223,7 @@ export default function ProductDetails() {
         </button>
       </div>
       <div className="card" style={{ marginBottom: 16 }}>
+
         <h3>Create Product Option</h3>
         <p style={{ fontSize: 13, color: '#64748B', marginTop: 0 }}>
           Add up to three options. Values are managed separately for each option.
@@ -224,6 +236,8 @@ export default function ProductDetails() {
             onChange={(event) => setOptionName(event.target.value)}
             disabled={product.options.length >= 3 || isSaving}
           />
+          <input placeholder="Initial value" value={firstValue} onChange={e=>setFirstValue(e.target.value)}/>
+          <input type="number" min="0" placeholder="Value price" value={firstPrice} onChange={e=>setFirstPrice(e.target.value)}/>
           <button className="btn primary" onClick={createOption} disabled={product.options.length >= 3 || isSaving}>
             Add Option
           </button>
@@ -251,8 +265,25 @@ export default function ProductDetails() {
                   <input
                     style={{ flex: 1 }}
                     aria-label={`Value for ${option.name}`}
-                    value={valueDrafts[value.id] ?? value.value}
-                    onChange={(event) => setValueDrafts((state) => ({ ...state, [value.id]: event.target.value }))}
+                    value={(valueDrafts[value.id] ?? { value: value.value }).value}
+                    onChange={(event) => setValueDrafts((state) => ({ ...state, [value.id]: {
+                      ...(state[value.id] ?? { value: value.value, price: value.price == null ? '' : String(value.price) }),
+                      value: event.target.value,
+                    } }))}
+                    disabled={isSaving}
+                  />
+                  <input
+                    style={{ width: 150 }}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    aria-label={`Price for ${value.value}`}
+                    placeholder="Price (VND)"
+                    value={(valueDrafts[value.id] ?? { price: value.price == null ? '' : String(value.price) }).price}
+                    onChange={(event) => setValueDrafts((state) => ({ ...state, [value.id]: {
+                      ...(state[value.id] ?? { value: value.value, price: value.price == null ? '' : String(value.price) }),
+                      price: event.target.value,
+                    } }))}
                     disabled={isSaving}
                   />
                   <button className="btn secondary small" onClick={() => saveValue(option, value)} disabled={isSaving}>Save</button>
@@ -265,9 +296,26 @@ export default function ProductDetails() {
               <input
                 style={{ flex: 1 }}
                 placeholder={`New value for ${option.name}`}
-                value={valueInputs[option.id] ?? ''}
-                onChange={(event) => setValueInputs((state) => ({ ...state, [option.id]: event.target.value }))}
+                value={(valueInputs[option.id] ?? { value: '', price: '' }).value}
+                onChange={(event) => setValueInputs((state) => ({ ...state, [option.id]: {
+                  ...(state[option.id] ?? { value: '', price: '' }),
+                  value: event.target.value,
+                } }))}
                 onKeyDown={(event) => { if (event.key === 'Enter') createValue(option.id); }}
+                disabled={isSaving}
+              />
+              <input
+                style={{ width: 150 }}
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="Price (VND)"
+                aria-label={`Price for new ${option.name} value`}
+                value={(valueInputs[option.id] ?? { value: '', price: '' }).price}
+                onChange={(event) => setValueInputs((state) => ({ ...state, [option.id]: {
+                  ...(state[option.id] ?? { value: '', price: '' }),
+                  price: event.target.value,
+                } }))}
                 disabled={isSaving}
               />
               <button className="btn secondary small" onClick={() => createValue(option.id)} disabled={isSaving}>Add Value</button>

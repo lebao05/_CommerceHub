@@ -36,6 +36,8 @@ One promotion may have multiple coupon codes. In this MVP, one promotion can be 
 | minimum_order_amount | numeric(18,4) | Nullable; nonnegative |
 | maximum_discount_amount | numeric(18,4) | Nullable; positive |
 | total_usage_limit | integer | Nullable; positive |
+| category_ids | uuid[] | Optional allowed product categories |
+| product_ids | uuid[] | Optional explicitly eligible products |
 | target_scope | varchar(16) | all or restricted |
 | start_at, end_at | timestamptz | Start inclusive, end exclusive |
 | status | varchar(16) | draft, active, paused |
@@ -52,6 +54,8 @@ CREATE TABLE promotions (
     minimum_order_amount numeric(18,4) CHECK (minimum_order_amount >= 0),
     maximum_discount_amount numeric(18,4) CHECK (maximum_discount_amount > 0),
     total_usage_limit integer CHECK (total_usage_limit > 0),
+    category_ids uuid[] NOT NULL DEFAULT '{}',
+    product_ids uuid[] NOT NULL DEFAULT '{}',
     target_scope varchar(16) NOT NULL DEFAULT 'all' CHECK (target_scope IN ('all','restricted')),
     start_at timestamptz NOT NULL,
     end_at timestamptz NOT NULL,
@@ -100,7 +104,7 @@ CREATE TABLE promotion_categories (
 CREATE INDEX ix_promotion_categories_category ON promotion_categories (category_id);
 ~~~
 
-For restricted promotions, a line qualifies when a category matches. Match each line once even if several categories match. Require at least one category before activation. Product category membership comes from trusted Merchandise data or a maintained local catalog projection. This design matches explicit categories only.
+For a restricted promotion, match a line against its configured target sets. If both product and category targets exist, the line must match both. If only one target set exists, matching that set is sufficient. With no targets, all products qualify. Order sends ProductId, category IDs, price, and quantity in the submitted-order event. Promotion.Service checks eligibility against those order snapshots and stores no product or category foreign keys.
 
 ### promotion_reservations
 
@@ -176,6 +180,7 @@ Record processed inbound event IDs, state changes and outgoing messages in the s
 | Minimum order | minimum_order_amount = 500000 | Compare merchandise subtotal before discounts and shipping against 500,000 |
 | Total usage limit | total_usage_limit = 1000 | Count redeemed plus unexpired held reservations for the promotion |
 | Category restriction | promotion_categories | Include lines with matching trusted category IDs |
+| Product restriction | product_ids | Include only matching product IDs; combine with categories as an AND rule |
 | Flash sale | type = flash_sale, start_at, end_at | Apply only while active and start_at ≤ current time < end_at |
 
 ### Calculation example

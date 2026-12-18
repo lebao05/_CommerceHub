@@ -23,7 +23,7 @@ public sealed class PromotionWorkflow(NpgsqlDataSource source, PromotionStore st
 
         IntegrationEvent result;
         if (message.CustomerId == Guid.Empty || message.Lines is null || message.Lines.Length == 0 ||
-            message.Lines.Any(l => l.CategoryIds is null || l.Quantity <= 0 || l.UnitPrice < 0))
+            message.Lines.Any(l => l.ProductId == Guid.Empty || l.CategoryIds is null || l.Quantity <= 0 || l.UnitPrice < 0))
             result = new OrderPromotionRejectedIntegrationEvent(message.OrderId, "Invalid promotion request.");
         else
         {

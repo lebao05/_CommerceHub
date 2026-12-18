@@ -1,5 +1,6 @@
 using BuildingBlocks.Core.Domain.Shared;
 using MediatR;
+using Merchandise.Domain.Repositories;
 
 namespace Merchandise.Application.Queries;
 
@@ -16,4 +17,6 @@ public sealed record VariantSnapshotDto(
     string ProductName,
     decimal UnitPrice,
     bool IsActive,
-    Guid[] CategoryIds);
+    Guid[] CategoryIds,
+    decimal AvailableStock,
+    VariantOptionRow[] Options);

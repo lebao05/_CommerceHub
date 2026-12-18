@@ -19,4 +19,4 @@ public sealed class OrderSubmittedDomainEvent : EventBase
     }
 }
 
-public sealed record OrderPromotionLine(decimal UnitPrice, decimal Quantity, Guid[] CategoryIds);
+public sealed record OrderPromotionLine(Guid ProductId, decimal UnitPrice, decimal Quantity, Guid[] CategoryIds);

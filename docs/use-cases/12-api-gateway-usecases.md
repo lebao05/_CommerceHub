@@ -324,7 +324,6 @@
    - Product Service (recent products)
    - Order Service (order summary)
    - Cart Service (cart count)
-   - Notification Service (unread count)
 3. Gateway waits for all responses (with timeout)
 4. Gateway aggregates responses into single payload
 5. Gateway returns combined response

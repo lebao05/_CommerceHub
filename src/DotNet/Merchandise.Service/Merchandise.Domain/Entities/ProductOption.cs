@@ -30,9 +30,9 @@ public class ProductOption : EntityBase
         Updated = DateTime.UtcNow;
     }
 
-    public ProductOptionValue AddValue(string value)
+    public ProductOptionValue AddValue(string value, decimal? price = null)
     {
-        var optionValue = ProductOptionValue.Create(Id, value);
+        var optionValue = ProductOptionValue.Create(Id, value, price);
         _values.Add(optionValue);
         Updated = DateTime.UtcNow;
         return optionValue;

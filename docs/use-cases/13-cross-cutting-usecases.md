@@ -26,8 +26,6 @@
 7. Shipping Service receives OrderConfirmed event:
    - Creates shipment
    - Publishes ShipmentCreated event
-8. Notification Service receives events:
-   - Sends confirmation emails
 
 **Alternative Flow (Compensation)**:
 - 5a. Payment fails:

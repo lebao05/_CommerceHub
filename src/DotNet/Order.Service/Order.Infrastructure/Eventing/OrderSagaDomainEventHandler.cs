@@ -35,7 +35,7 @@ public sealed class OrderSagaDomainEventHandler
                 await _eventBus.PublishAsync(
                     new OrderStatusChangedToSubmittedIntegrationEvent(submitted.OrderId, submitted.CustomerId,
                         submitted.CouponCode, submitted.Lines.Select(line => new PromotionOrderLine(
-                            line.UnitPrice, line.Quantity, line.CategoryIds)).ToArray()));
+                            line.ProductId, line.UnitPrice, line.Quantity, line.CategoryIds)).ToArray()));
                 break;
 
             case OrderStatusChangedToAwaitingValidationDomainEvent awaitingValidation:

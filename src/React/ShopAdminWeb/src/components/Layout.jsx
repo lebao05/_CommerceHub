@@ -12,12 +12,6 @@ const links = [
   { to: '/orders', label: 'Orders' },
   { to: '/promotions', label: 'Promotions' },
   { to: '/banners', label: 'Banners' },
-  { section: 'People' },
-  { to: '/users', label: 'Users' },
-  { section: 'System' },
-  { to: '/settings', label: 'Settings' },
-  { to: '/audit-logs', label: 'Audit Logs' },
-  { to: '/health', label: 'Health Monitor' },
 ];
 
 const titles = {

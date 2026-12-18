@@ -44,12 +44,16 @@ public sealed class CreateProductOptionCommandHandler
 
         if (product.Status == ProductStatus.Archived)
             return Result<Guid>.Failure(ProductErrors.InvalidStatus);
-        var values = (request.Values ?? []).Select(value => value?.Trim() ?? "").ToArray();
-        if (values.Any(value => value.Length is 0 or > 100) ||
-            values.Distinct(StringComparer.OrdinalIgnoreCase).Count() != values.Length)
+        var values = (request.Values ?? []).Select(value => value is null
+            ? new ProductOptionValueInput("", null)
+            : new ProductOptionValueInput(value.Value?.Trim() ?? "", value.Price)).ToArray();
+        if (values.Any(value => value.Price is null or < 0))
+            return Result<Guid>.Failure(ProductOptionErrors.InvalidPrice);
+        if (values.Any(value => value.Value.Length is 0 or > 100) ||
+            values.Select(value => value.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count() != values.Length)
             return Result<Guid>.Failure(ProductOptionErrors.ValueAlreadyExists);
         var existingValue = Array.FindIndex(values, value =>
-            string.Equals(value, request.ExistingVariantsValue?.Trim(), StringComparison.OrdinalIgnoreCase));
+            string.Equals(value.Value, request.ExistingVariantsValue?.Trim(), StringComparison.OrdinalIgnoreCase));
         if (product.RequiresGeneratedVariants && (existingValue < 0 || product.Variants.Count == 0))
             return Result<Guid>.Failure(ProductErrors.InvalidVariants);
 
@@ -64,7 +68,7 @@ public sealed class CreateProductOptionCommandHandler
         }
 
         var option = product.AddOption(request.Name.Trim());
-        var addedValues = values.Select(option.AddValue).ToArray();
+        var addedValues = values.Select(value => option.AddValue(value.Value, value.Price)).ToArray();
         if (product.RequiresGeneratedVariants)
         {
             // Preserve existing variant IDs and stock under the explicitly selected value.

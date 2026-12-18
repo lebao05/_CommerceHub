@@ -124,7 +124,7 @@ export const vi: typeof en = {
   // Shipping / payment info
   shippingStandard: 'Giao hàng tiêu chuẩn: 3–5 ngày làm việc',
   shippingExpress: 'Giao hàng nhanh: 1–2 ngày làm việc',
-  shippingPayment: 'Thanh toán: COD, Visa, Mastercard, MoMo, ZaloPay',
+  shippingPayment: 'Thanh toán: VNPay, MoMo, Chuyển khoản ngân hàng',
 
   // Cart
   yourCart: 'Giỏ hàng của bạn',

@@ -2,18 +2,18 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './hooks/useTheme';
 import { I18nProvider } from './i18n/context';
 import { AuthProvider } from './contexts/AuthContext';
-import HomePage from './pages/HomePage';
-import ProductListPage from './pages/ProductListPage';
+import { Home as HomePage, Catalog as ProductListPage, ProductDetail as ProductDetailPage, Bag as CartPage, Checkout as CheckoutPage, Orders as MyOrdersPage, OrderDetail as OrderDetailPage } from './pages/CommercePages';
+
 import NewsPage from './pages/NewsPage';
-import ProductDetailPage from './pages/ProductDetailPage';
-import CartPage from './pages/CartPage';
-import CheckoutPage from './pages/CheckoutPage';
+
+
+
 import OrderConfirmationPage from './pages/OrderConfirmationPage';
-import MyOrdersPage from './pages/MyOrdersPage';
-import OrderDetailPage from './pages/OrderDetailPage';
+
+
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
-import MyAccountPage from './pages/MyAccountPage';
+import { Account as MyAccountPage } from './pages/CommercePages';
 import NotFoundPage from './pages/NotFoundPage';
 import './App.css';
 

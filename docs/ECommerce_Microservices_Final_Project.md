@@ -644,47 +644,6 @@ Thêm provider mới không nên yêu cầu sửa Order Service.
 
 ---
 
-# 14. Module 10 – Notification Service
-
-Notification Service xử lý:
-
-```text
-Email
-SMS
-Push Notification
-```
-
-Ví dụ event:
-
-```text
-OrderCreated
-PaymentCompleted
-PaymentFailed
-OrderShipped
-OrderDelivered
-```
-
-Architecture:
-
-```text
-Order Service
-     |
-     | OrderCreated
-     v
-Message Broker
-     |
-     v
-Notification Service
-     |
-     +---- Email Provider
-     +---- SMS Provider
-     +---- Push Provider
-```
-
-Order Service không nên trực tiếp gọi email provider.
-
----
-
 # 15. Module 11 – Review & Rating
 
 Customer có thể:
@@ -828,7 +787,6 @@ RabbitMQ / Kafka
       ↓
 Inventory Service
 Payment Service
-Notification Service
 ```
 
 Phù hợp với:
@@ -1428,9 +1386,6 @@ Order Service
    v
 Shipping Service
    |
-   | Create Shipment
-   v
-Notification Service
 ```
 
 ---
@@ -2321,34 +2276,6 @@ IdempotencyKey
 
 ---
 
-# 64. Architecture Scenario – Service Down
-
-Giảng viên tắt:
-
-```text
-Notification Service
-```
-
-Yêu cầu:
-
-> User vẫn phải checkout được.
-
-Architecture tốt:
-
-```text
-Order
- ↓
-OrderCreated
- ↓
-Message Broker
- ↓
-Notification Service
-```
-
-Notification failure không được rollback order nếu business requirement cho phép notification eventual.
-
----
-
 # 65. Architecture Scenario – Database Down
 
 Ví dụ:
@@ -2736,7 +2663,6 @@ order-service
 inventory-service
 payment-service
 shipping-service
-notification-service
 ```
 
 Local development:
@@ -2930,7 +2856,6 @@ Observability
 [ ] Order Service
 [ ] Inventory Service
 [ ] Payment Service
-[ ] Notification Service
 
 [ ] API Gateway
 [ ] Database per Service

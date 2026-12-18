@@ -24,9 +24,27 @@ public sealed class PromotionStore(NpgsqlDataSource source)
     {
         await using var cmd = source.CreateCommand("""
             INSERT INTO promotions(id,name,type,discount_type,discount_value,minimum_order_amount,
-              maximum_discount_amount,total_usage_limit,category_ids,code,start_at,end_at,active)
-            VALUES (@id,@name,@type,@discount,@value,@min,@max,@limit,@categories,@code,@start,@end,@active)
+              maximum_discount_amount,total_usage_limit,category_ids,product_ids,code,start_at,end_at,active)
+            VALUES (@id,@name,@type,@discount,@value,@min,@max,@limit,@categories,@products,@code,@start,@end,@active)
             """);
+        BindRule(cmd, rule);
+        await cmd.ExecuteNonQueryAsync(token);
+    }
+
+    public async Task<bool> UpdateAsync(PromotionRule rule, CancellationToken token)
+    {
+        await using var cmd = source.CreateCommand("""
+            UPDATE promotions SET name=@name,type=@type,discount_type=@discount,discount_value=@value,
+              minimum_order_amount=@min,maximum_discount_amount=@max,total_usage_limit=@limit,
+              category_ids=@categories,product_ids=@products,code=@code,start_at=@start,end_at=@end,active=@active
+            WHERE id=@id
+            """);
+        BindRule(cmd, rule);
+        return await cmd.ExecuteNonQueryAsync(token) == 1;
+    }
+
+    private static void BindRule(NpgsqlCommand cmd, PromotionRule rule)
+    {
         cmd.Parameters.AddWithValue("id", rule.Id);
         cmd.Parameters.AddWithValue("name", rule.Name);
         cmd.Parameters.AddWithValue("type", rule.Type);
@@ -36,16 +54,16 @@ public sealed class PromotionStore(NpgsqlDataSource source)
         cmd.Parameters.AddWithValue("max", NpgsqlDbType.Numeric, (object?)rule.MaximumDiscountAmount ?? DBNull.Value);
         cmd.Parameters.AddWithValue("limit", NpgsqlDbType.Integer, (object?)rule.TotalUsageLimit ?? DBNull.Value);
         cmd.Parameters.AddWithValue("categories", rule.CategoryIds);
+        cmd.Parameters.AddWithValue("products", rule.ProductIds ?? []);
         cmd.Parameters.AddWithValue("code", NpgsqlDbType.Varchar, (object?)rule.Code ?? DBNull.Value);
         cmd.Parameters.AddWithValue("start", rule.StartAt);
         cmd.Parameters.AddWithValue("end", rule.EndAt);
         cmd.Parameters.AddWithValue("active", rule.Active);
-        await cmd.ExecuteNonQueryAsync(token);
     }
 
     public async Task<IReadOnlyList<PromotionRule>> ListAsync(CancellationToken token)
     {
-        await using var cmd = source.CreateCommand("SELECT id,name,type,discount_type,discount_value,minimum_order_amount,maximum_discount_amount,total_usage_limit,category_ids,code,start_at,end_at,active FROM promotions ORDER BY start_at DESC");
+        await using var cmd = source.CreateCommand("SELECT id,name,type,discount_type,discount_value,minimum_order_amount,maximum_discount_amount,total_usage_limit,category_ids,code,start_at,end_at,active,product_ids FROM promotions ORDER BY start_at DESC");
         await using var reader = await cmd.ExecuteReaderAsync(token);
         var result = new List<PromotionRule>();
         while (await reader.ReadAsync(token)) result.Add(ReadRule(reader));
@@ -81,7 +99,7 @@ public sealed class PromotionStore(NpgsqlDataSource source)
             }
         }
         var rules = new List<PromotionRule>();
-        await using (var cmd = new NpgsqlCommand("SELECT id,name,type,discount_type,discount_value,minimum_order_amount,maximum_discount_amount,total_usage_limit,category_ids,code,start_at,end_at,active FROM promotions WHERE active", connection, tx))
+        await using (var cmd = new NpgsqlCommand("SELECT id,name,type,discount_type,discount_value,minimum_order_amount,maximum_discount_amount,total_usage_limit,category_ids,code,start_at,end_at,active,product_ids FROM promotions WHERE active", connection, tx))
         await using (var reader = await cmd.ExecuteReaderAsync(token))
             while (await reader.ReadAsync(token)) rules.Add(ReadRule(reader));
         var now = DateTime.UtcNow;
@@ -119,5 +137,6 @@ public sealed class PromotionStore(NpgsqlDataSource source)
     private static PromotionRule ReadRule(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetString(1), r.GetString(2),
         r.GetString(3), r.GetDecimal(4), r.IsDBNull(5) ? null : r.GetDecimal(5),
         r.IsDBNull(6) ? null : r.GetDecimal(6), r.IsDBNull(7) ? null : r.GetInt32(7),
-        r.GetFieldValue<Guid[]>(8), r.IsDBNull(9) ? null : r.GetString(9), r.GetDateTime(10), r.GetDateTime(11), r.GetBoolean(12));
+        r.GetFieldValue<Guid[]>(8), r.IsDBNull(9) ? null : r.GetString(9), r.GetDateTime(10), r.GetDateTime(11),
+        r.GetBoolean(12), r.GetFieldValue<Guid[]>(13));
 }

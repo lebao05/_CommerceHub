@@ -97,6 +97,8 @@ public class Product : EntityRootBase
     {
         if (Status != ProductStatus.Draft || price <= 0)
             throw new InvalidOperationException("Only a draft with a positive price can be submitted.");
+        if (_options.SelectMany(option => option.Values).Any(value => !value.Price.HasValue))
+            throw new InvalidOperationException("Every option value requires a price before submission.");
         var created = GenerateVariants(price);
         Status = ProductStatus.Submitted;
         Updated = DateTime.UtcNow;
@@ -111,7 +113,9 @@ public class Product : EntityRootBase
 
     private IReadOnlyList<ProductVariant> GenerateVariants(decimal price)
     {
-        if (price <= 0 || _options.Any(option => option.Values.Count == 0))
+        var needsFallbackPrice = _options.Count == 0 ||
+            _options.SelectMany(option => option.Values).Any(value => !value.Price.HasValue);
+        if ((needsFallbackPrice && price <= 0) || _options.Any(option => option.Values.Count == 0))
             throw new InvalidOperationException("Price must be positive and every option must have a value.");
         long count = 1;
         foreach (var option in _options)
@@ -123,6 +127,8 @@ public class Product : EntityRootBase
 
         var optionValues = _options.Select(o => o.Values.Select(v => v.Id).ToArray()).ToArray();
         var knownValues = optionValues.SelectMany(values => values).ToHashSet();
+        var optionValuePrices = _options.SelectMany(option => option.Values)
+            .ToDictionary(value => value.Id, value => value.Price);
         var existing = new HashSet<string>(StringComparer.Ordinal);
         foreach (var variant in _variants)
         {
@@ -146,9 +152,21 @@ public class Product : EntityRootBase
                 return;
             }
             if (!existing.Add(Key(values))) return;
-            var variant = AddVariant(price, displayOrder: _variants.Count);
+            var selectedPrices = values.Select(id => optionValuePrices[id]).ToArray();
+            var variantPrice = selectedPrices.Length == 0
+                ? price
+                : selectedPrices.All(value => value.HasValue)
+                    ? selectedPrices.Min(value => value!.Value)
+                    : price;
+            var variant = AddVariant(variantPrice, displayOrder: _variants.Count);
             foreach (var id in values) variant.AddOption(id);
             created.Add(variant);
+        }
+        foreach (var variant in _variants)
+        {
+            var selectedPrices = variant.Options.Select(link => optionValuePrices[link.OptionValueId]).ToArray();
+            if (selectedPrices.Length > 0 && selectedPrices.All(value => value.HasValue))
+                variant.UpdatePrice(selectedPrices.Min(value => value!.Value), variant.CompareAtPrice);
         }
         Visit(0, new List<Guid>());
         return created;

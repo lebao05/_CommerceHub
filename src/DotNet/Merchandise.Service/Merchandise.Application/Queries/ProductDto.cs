@@ -19,5 +19,5 @@ public sealed record ProductOptionDto(
     string Name,
     IReadOnlyList<ProductOptionValueDto> Values);
 
-public sealed record ProductOptionValueDto(Guid Id, string Value);
+public sealed record ProductOptionValueDto(Guid Id, string Value, decimal? Price);
 public sealed record ProductVariantDto(Guid Id, decimal Price, bool IsActive, IReadOnlyList<Guid> OptionValueIds);

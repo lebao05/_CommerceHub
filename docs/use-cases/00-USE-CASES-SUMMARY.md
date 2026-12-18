@@ -17,7 +17,6 @@ This document provides a comprehensive catalog of all use cases for the E-Commer
 | Order | 20 | 06-order-service-usecases.md |
 | Payment | 20 | 07-payment-service-usecases.md |
 | Shipping | 20 | 08-shipping-service-usecases.md |
-| Notification | 20 | 09-notification-service-usecases.md |
 | Review & Rating | 20 | 10-review-rating-service-usecases.md |
 | Promotion & Coupon | 20 | 11-promotion-coupon-service-usecases.md |
 | API Gateway | 20 | 12-api-gateway-usecases.md |
@@ -198,32 +197,6 @@ This document provides a comprehensive catalog of all use cases for the E-Commer
 - UC-SHIP-020: Generate Shipping Manifest
 
 **Key Patterns**: Carrier adapter pattern, webhook integration, tracking events
-
----
-
-### 9. Notification Service (20 use cases)
-- UC-NOTIF-001: Send Order Confirmation Email
-- UC-NOTIF-002: Send Payment Confirmation Email
-- UC-NOTIF-003: Send Shipment Notification
-- UC-NOTIF-004: Send Order Delivered Notification
-- UC-NOTIF-005: Send Payment Failed Notification
-- UC-NOTIF-006: Send Order Cancelled Notification
-- UC-NOTIF-007: Send Low Stock Alert
-- UC-NOTIF-008: Send Welcome Email
-- UC-NOTIF-009: Send Password Reset Email
-- UC-NOTIF-010: Send SMS Notification
-- UC-NOTIF-011: Send Push Notification
-- UC-NOTIF-012: Send Bulk Email (Marketing)
-- UC-NOTIF-013: Handle Notification Preference Update
-- UC-NOTIF-014: Track Email Open
-- UC-NOTIF-015: Track Email Click
-- UC-NOTIF-016: Handle Notification Failure
-- UC-NOTIF-017: Process Bounce Notification (Webhook)
-- UC-NOTIF-018: Process Unsubscribe Request
-- UC-NOTIF-019: Send Review Request Email
-- UC-NOTIF-020: Generate Notification Report
-
-**Key Patterns**: Multi-channel notifications, template management, event-driven
 
 ---
 
@@ -426,12 +399,6 @@ Load balancing, service discovery, retry logic, and timeouts.
 - ShipmentDelivered
 - DeliveryAttemptFailed
 - ReturnShipmentCreated
-
-### Notification Events
-- EmailSent
-- SMSSent
-- PushNotificationSent
-- NotificationFailed
 
 ### Review Events
 - ReviewCreated

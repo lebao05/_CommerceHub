@@ -12,7 +12,7 @@ namespace Order.API.Controllers;
 [Route("api/payments/vnpay")]
 public sealed class VnpayController(
     IOrderRepository orders, VnpayPaymentProcessor processor, VnpayGateway gateway,
-    ILogger<VnpayController> logger) : ControllerBase
+    ILogger<VnpayController> logger, IConfiguration configuration) : ControllerBase
 {
     private sealed record VnpayReply(
         [property: JsonPropertyName("RspCode")] string Code,
@@ -35,9 +35,16 @@ public sealed class VnpayController(
 
     [AllowAnonymous]
     [HttpGet("return")]
-    public IActionResult Return() => gateway.Verify(Request.Query)
-        ? Ok(new { message = "Payment result received. Check the order status for confirmation." })
-        : BadRequest("Invalid signature.");
+    public IActionResult Return()
+    {
+        if (!gateway.Verify(Request.Query) ||
+            !Guid.TryParseExact(Request.Query["vnp_TxnRef"].ToString(), "N", out var orderId))
+            return BadRequest("Invalid payment return.");
+        var baseUrl = configuration["Vnpay:OrderDetailsBaseUrl"];
+        return string.IsNullOrWhiteSpace(baseUrl)
+            ? Ok(new { message = "Payment result received. Check the order status for confirmation." })
+            : Redirect(baseUrl.TrimEnd('/') + "/" + orderId);
+    }
 
     [AllowAnonymous]
     [HttpGet("ipn")]

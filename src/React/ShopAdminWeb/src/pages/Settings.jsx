@@ -23,9 +23,8 @@ export default function Settings() {
           )}
           {tab === 'Payments' && (
             <>
-              <label className="field">Provider<select><option>Stripe</option><option>PayPal</option><option>Bank Transfer</option></select></label>
-              <label className="field">Publishable key<input defaultValue="pk_test_mock_123" /></label>
-              <label className="field">Webhook secret<input defaultValue="whsec_mock" /></label>
+              <label className="field">Provider<select><option>VNPay</option><option>MoMo</option><option>Bank Transfer</option></select></label>
+              <span>Provider credentials are managed on the server.</span>
             </>
           )}
           {tab === 'Shipping' && (

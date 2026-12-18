@@ -738,7 +738,7 @@ function ProductInfoSection({ product, selectedColourId, onColourChange }: {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--color-text-secondary)' }}>
           <CreditCard size={14} />
-          <span>Payments: COD · Visa · Mastercard · MoMo · ZaloPay</span>
+          <span>Payments: VNPay · MoMo · Bank transfer</span>
         </div>
       </div>
 
@@ -1064,7 +1064,7 @@ function ProductDetailPage() {
         <div style={{ marginBottom: '48px', maxWidth: '800px' }}>
           <h3 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '16px' }}>Frequently Asked Questions</h3>
           <Accordion label="What payment methods are accepted?" icon={<CreditCard size={15} />} defaultOpen>
-            We accept Cash on Delivery (COD), Visa, Mastercard, MoMo, and ZaloPay. All transactions are secured with SSL encryption.
+            Payment options include VNPay, MoMo, and bank transfer.
           </Accordion>
           <Accordion label="How do I track my order?" icon={<Truck size={15} />}>
             Once your order ships, you'll receive an email with a tracking number. You can also track it in My Account → My Orders.

@@ -6,4 +6,4 @@ public sealed record OrderStatusChangedToSubmittedIntegrationEvent(Guid OrderId,
     string? CouponCode, IReadOnlyList<PromotionOrderLine> Lines)
     : IntegrationEvent, IRequiresSubscriber;
 
-public sealed record PromotionOrderLine(decimal UnitPrice, decimal Quantity, Guid[] CategoryIds);
+public sealed record PromotionOrderLine(Guid ProductId, decimal UnitPrice, decimal Quantity, Guid[] CategoryIds);

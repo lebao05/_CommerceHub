@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddOutboxProcessor<OrderDbContext>();
 
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IOrderHistoryReader, OrderHistoryReader>();
         services.AddScoped<IVariantCatalog, VariantCatalogClient>();
 
         var merchandiseUrl = configuration["Services:Merchandise"]

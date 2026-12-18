@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/src/DotNet/Content.Service/">
+    <Project Path="src/DotNet/Content.Service/Content.API/Content.API.csproj" />
+  </Folder>
   <Folder Name="/src/DotNet/BuildingBlocks/">
     <Project Path="src/DotNet/BuildingBlocks/BuildingBlocks.Core/BuildingBlocks.Core.csproj" />
     <Project Path="src/DotNet/BuildingBlocks/BuildingBlocks.Infrastructure/BuildingBlocks.Infrastructure.csproj" />
@@ -8,6 +11,12 @@
   <Folder Name="/src/DotNet/ApiGateway/">
     <Project Path="src/DotNet/ApiGateway/ApiGateway/ApiGateway.csproj" />
   </Folder>
+  <Folder Name="/src/DotNet/Cart.Service/">
+    <Project Path="src/DotNet/Cart.Service/Cart.API/Cart.API.csproj" />
+    <Project Path="src/DotNet/Cart.Service/Cart.Application/Cart.Application.csproj" />
+    <Project Path="src/DotNet/Cart.Service/Cart.Domain/Cart.Domain.csproj" />
+    <Project Path="src/DotNet/Cart.Service/Cart.Infrastructure/Cart.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/DotNet/Identity.Service/">
     <Project Path="src/DotNet/Identity.Service/Identity.Server/Identity.Server.csproj" />
   </Folder>
@@ -16,12 +25,6 @@
     <Project Path="src/DotNet/Merchandise.Service/Merchandise.Application/Merchandise.Application.csproj" />
     <Project Path="src/DotNet/Merchandise.Service/Merchandise.Domain/Merchandise.Domain.csproj" />
     <Project Path="src/DotNet/Merchandise.Service/Merchandise.Infrastructure/Merchandise.Infrastructure.csproj" />
-  </Folder>
-  <Folder Name="/src/DotNet/Notification.Service/">
-    <Project Path="src/DotNet/Notification.Service/Notification.API/Notification.API.csproj" />
-    <Project Path="src/DotNet/Notification.Service/Notification.Application/Notification.Application.csproj" />
-    <Project Path="src/DotNet/Notification.Service/Notification.Domain/Notification.Domain.csproj" />
-    <Project Path="src/DotNet/Notification.Service/Notification.Infrastructure/Notification.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/DotNet/Audit.Service/">
     <Project Path="src/DotNet/Audit.Service/Audit.API/Audit.API.csproj" />

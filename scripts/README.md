@@ -87,7 +87,6 @@ This script is automatically executed by Docker when the PostgreSQL container st
 - InventoryDb
 - ShippingDb
 - RecommendationDb
-- NotificationDb
 - ReviewDb
 
 **Manual Execution (if needed):**

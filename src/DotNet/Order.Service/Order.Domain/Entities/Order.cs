@@ -131,7 +131,7 @@ public class Order : EntityRootBase
         if (OrderStatus != OrderStatus.Submitted || _items.Count == 0)
             throw new InvalidOperationException("Only submitted orders with items can be submitted.");
         AddDomainEvent(new OrderSubmittedDomainEvent(Id, CustomerId, couponCode,
-            _items.Select(item => new OrderPromotionLine(item.UnitPrice, item.Quantity,
+            _items.Select(item => new OrderPromotionLine(item.ProductId, item.UnitPrice, item.Quantity,
                 categories is not null && categories.TryGetValue(item.VariantId, out var ids) ? ids : [])).ToArray()));
         RaiseStatusChangedEvent();
     }

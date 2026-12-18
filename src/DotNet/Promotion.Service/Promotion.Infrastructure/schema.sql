@@ -2,10 +2,11 @@ CREATE TABLE IF NOT EXISTS promotions (
     id uuid PRIMARY KEY, name varchar(160) NOT NULL, type varchar(16) NOT NULL,
     discount_type varchar(16) NOT NULL, discount_value numeric(18,4) NOT NULL CHECK (discount_value > 0),
     minimum_order_amount numeric(18,4), maximum_discount_amount numeric(18,4), total_usage_limit integer,
-    category_ids uuid[] NOT NULL DEFAULT '{}', code varchar(64) UNIQUE,
+    category_ids uuid[] NOT NULL DEFAULT '{}', product_ids uuid[] NOT NULL DEFAULT '{}', code varchar(64) UNIQUE,
     start_at timestamptz NOT NULL, end_at timestamptz NOT NULL, active boolean NOT NULL,
     CHECK (end_at > start_at)
 );
+ALTER TABLE promotions ADD COLUMN IF NOT EXISTS product_ids uuid[] NOT NULL DEFAULT '{}';
 CREATE TABLE IF NOT EXISTS promotion_reservations (
     id uuid PRIMARY KEY, promotion_id uuid NOT NULL REFERENCES promotions(id),
     order_id uuid NOT NULL UNIQUE, customer_id uuid NOT NULL, request_hash text NOT NULL,

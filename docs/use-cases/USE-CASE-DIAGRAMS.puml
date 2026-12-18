@@ -14,7 +14,6 @@ participant "Order Service" as Order
 participant "Inventory Service" as Inventory
 participant "Payment Service" as Payment
 participant "Shipping Service" as Shipping
-participant "Notification Service" as Notification
 queue "Message Broker" as Broker
 
 Customer -> Gateway: POST /checkout
@@ -60,8 +59,6 @@ Broker -> Shipping: OrderConfirmed Event
 Shipping -> Shipping: Create Shipment
 Shipping -> Broker: Publish ShipmentCreated
 
-Broker -> Notification: OrderCreated, PaymentCompleted, ShipmentCreated
-Notification -> Customer: Send Notifications
 
 @enduml
 ```
@@ -439,51 +436,6 @@ else Rejected
     Review -> ReviewDB: Update Status = REJECTED
     Review --> Customer: Review Rejected (reason)
 end
-
-@enduml
-```
-
-## 12. Notification Multi-Channel Flow
-
-```plantuml
-@startuml Notification Service
-!theme plain
-
-queue "Message Broker" as Broker
-participant "Notification Service" as Notification
-database "Notification DB" as DB
-participant "Email Provider\n(SendGrid)" as Email
-participant "SMS Provider\n(Twilio)" as SMS
-participant "Push Provider\n(Firebase)" as Push
-actor Customer
-
-Broker -> Notification: OrderCreated Event
-Notification -> Notification: Check Idempotency
-Notification -> DB: Retrieve Customer Preferences
-
-alt Email Enabled
-    Notification -> Email: Send Order Confirmation
-    Email --> Notification: Sent
-    Notification -> DB: Log Email Sent
-end
-
-alt SMS Enabled (Express Orders)
-    Notification -> SMS: Send SMS
-    SMS --> Notification: Sent
-    Notification -> DB: Log SMS Sent
-end
-
-alt Push Enabled
-    Notification -> Push: Send Push Notification
-    Push --> Notification: Sent
-    Notification -> DB: Log Push Sent
-end
-
-Notification -> DB: Store EventId (Idempotency)
-
-Email -> Customer: Order Confirmation Email
-SMS -> Customer: SMS Notification
-Push -> Customer: Push Notification
 
 @enduml
 ```

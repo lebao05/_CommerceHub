@@ -1,5 +1,6 @@
 using Merchandise.Domain.Entities;
 using Merchandise.Infrastructure.Persistence;
+using Merchandise.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -22,5 +23,17 @@ public sealed class MerchandiseModelTests
                 product.Options.All(option => option.Values.Any(value =>
                     variant.Options.Any(link => link.OptionValueId == value.Id)))));
         Assert.Contains("SELECT", query.ToQueryString());
+    }
+
+    [Fact]
+    public void CartVariantLookupTranslatesToSql()
+    {
+        var options = new DbContextOptionsBuilder<MerchandiseDbContext>()
+            .UseNpgsql("Host=localhost;Database=unused;Username=unused")
+            .UseSnakeCaseNamingConvention().Options;
+        using var db = new MerchandiseDbContext(options);
+        var sql = ProductRepository.BuildVariantSnapshotsQuery(db, [Guid.NewGuid()]).ToQueryString();
+        Assert.Contains("stock_items", sql);
+        Assert.Contains("product_variant_options", sql);
     }
 }

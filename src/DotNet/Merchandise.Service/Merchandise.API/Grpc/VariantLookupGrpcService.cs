@@ -23,6 +23,8 @@ public sealed class VariantLookupGrpcService : VariantLookup.VariantLookupBase
         GetVariantsRequest request,
         ServerCallContext context)
     {
+        if (request.VariantIds.Count > 1000)
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "At most 1000 variant IDs are allowed."));
         var ids = request.VariantIds
             .Select(id => Guid.TryParse(id, out var parsed) ? parsed : Guid.Empty)
             .Where(id => id != Guid.Empty)
@@ -47,9 +49,15 @@ public sealed class VariantLookupGrpcService : VariantLookup.VariantLookupBase
             ProductId = snapshot.ProductId.ToString(),
             ProductName = snapshot.ProductName,
             UnitPrice = snapshot.UnitPrice.ToString(CultureInfo.InvariantCulture),
+            AvailableStock = snapshot.AvailableStock.ToString(CultureInfo.InvariantCulture),
             IsActive = snapshot.IsActive
             };
             variant.CategoryIds.AddRange(snapshot.CategoryIds.Select(id => id.ToString()));
+            variant.Options.AddRange(snapshot.Options.Select(option => new VariantOption
+            {
+                Name = option.Name,
+                Value = option.Value
+            }));
             response.Variants.Add(variant);
         }
 

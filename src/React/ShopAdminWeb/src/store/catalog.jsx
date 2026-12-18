@@ -169,8 +169,8 @@ export function CatalogProvider({ children }) {
     await refreshCatalog(false);
   };
 
-  const addOption = async (productId, name) => {
-    const option = await catalogService.createProductOption(productId, { name: name.trim() });
+  const addOption = async (productId, name, values, existingVariantsValue) => {
+    const option = await catalogService.createProductOption(productId, { name: name.trim(), values, existingVariantsValue });
     await refreshCatalog(false);
     return option;
   };
@@ -185,17 +185,19 @@ export function CatalogProvider({ children }) {
     await refreshCatalog(false);
   };
 
-  const addOptionValue = async (productId, optionId, value) => {
+  const addOptionValue = async (productId, optionId, value, price) => {
     const created = await catalogService.createProductOptionValue(productId, optionId, {
       value: value.trim(),
+      price,
     });
     await refreshCatalog(false);
     return created;
   };
 
-  const updateOptionValue = async (productId, optionId, valueId, value) => {
+  const updateOptionValue = async (productId, optionId, valueId, value, price) => {
     await catalogService.updateProductOptionValue(productId, optionId, valueId, {
       value: value.trim(),
+      price,
     });
     await refreshCatalog(false);
   };

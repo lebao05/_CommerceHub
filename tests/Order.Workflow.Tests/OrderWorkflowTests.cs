@@ -119,9 +119,32 @@ public sealed class OrderWorkflowTests
         var now = DateTime.UtcNow;
         var rule = new Promotion.Domain.PromotionRule(Guid.NewGuid(), "Shoes", "flash_sale", "percentage",
             20, 500000, 50000, 100, [category], null, now.AddHours(-1), now.AddHours(1), true);
-        Promotion.Domain.PromotionLine[] lines = [new(150000, 2, [category]), new(250000, 1, [])];
+        Promotion.Domain.PromotionLine[] lines =
+        [
+            new(Guid.NewGuid(), 150000, 2, [category]),
+            new(Guid.NewGuid(), 250000, 1, [])
+        ];
         Assert.Equal(50000, Promotion.Domain.PromotionRules.Calculate(rule, lines, now));
         Assert.Equal(0, Promotion.Domain.PromotionRules.Calculate(rule, lines, now.AddHours(2)));
         Assert.Equal(0, Promotion.Domain.PromotionRules.Calculate(rule, [lines[0]], now));
+    }
+
+    [Fact]
+    public void PromotionCanRestrictEligibleProductsAndCategoriesTogether()
+    {
+        var eligibleProduct = Guid.NewGuid();
+        var otherProduct = Guid.NewGuid();
+        var category = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        var rule = new Promotion.Domain.PromotionRule(Guid.NewGuid(), "Selected product", "coupon",
+            "percentage", 10, null, null, null, [category], "SAVE10",
+            now.AddHours(-1), now.AddHours(1), true, [eligibleProduct]);
+        Promotion.Domain.PromotionLine[] lines =
+        [
+            new(eligibleProduct, 100000, 1, [category]),
+            new(otherProduct, 200000, 1, [category]),
+            new(eligibleProduct, 300000, 1, [])
+        ];
+        Assert.Equal(10000, Promotion.Domain.PromotionRules.Calculate(rule, lines, now));
     }
 }

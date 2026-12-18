@@ -33,8 +33,16 @@ public class ProductRepository : RepositoryBase<MerchandiseDbContext, Product>, 
         IReadOnlyCollection<Guid> variantIds,
         CancellationToken cancellationToken = default)
     {
-        return await (from variant in DbContext.ProductVariants
-                      join product in DbContext.Products on variant.ProductId equals product.Id
+        return await BuildVariantSnapshotsQuery(DbContext, variantIds)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+
+    internal static IQueryable<VariantSnapshotRow> BuildVariantSnapshotsQuery(
+        MerchandiseDbContext db, IReadOnlyCollection<Guid> variantIds)
+    {
+        return from variant in db.ProductVariants
+                      join product in db.Products on variant.ProductId equals product.Id
                       where variantIds.Contains(variant.Id) &&
                             (product.Status == Domain.Enums.ProductStatus.Submitted || product.Status == Domain.Enums.ProductStatus.Active) &&
                             variant.Options.Count == product.Options.Count &&
@@ -46,9 +54,14 @@ public class ProductRepository : RepositoryBase<MerchandiseDbContext, Product>, 
                           product.Name,
                           variant.Price,
                           variant.IsActive,
-                          product.CategoryLinks.Select(link => link.CategoryId).ToArray()))
-            .AsNoTracking()
-            .ToListAsync(cancellationToken);
+                          product.CategoryLinks.Select(link => link.CategoryId).ToArray(),
+                          db.StockItems.Where(stock => stock.VariantId == variant.Id)
+                              .Select(stock => (decimal?)(stock.OnHand - stock.Reserved)).FirstOrDefault() ?? 0m,
+                          (from option in product.Options
+                           from value in option.Values
+                           where variant.Options.Any(link => link.OptionValueId == value.Id)
+                           orderby option.Name
+                           select new VariantOptionRow(option.Name, value.Value)).ToArray());
     }
 
     public async Task<IReadOnlyList<Product>> GetAllWithOptionsAsync(

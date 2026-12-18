@@ -21,6 +21,7 @@ public sealed class CreateProductOptionValueCommandHandler
         CreateProductOptionValueCommand request,
         CancellationToken cancellationToken)
     {
+        if (request.Price is null or < 0) return Result<Guid>.Failure(ProductOptionErrors.InvalidPrice);
         if (string.IsNullOrWhiteSpace(request.Value))
         {
             return Result<Guid>.Failure(ProductOptionErrors.ValueRequired);
@@ -54,7 +55,7 @@ public sealed class CreateProductOptionValueCommandHandler
             return Result<Guid>.Failure(ProductOptionErrors.ValueAlreadyExists);
         }
 
-        var value = option.AddValue(request.Value.Trim());
+        var value = option.AddValue(request.Value.Trim(), request.Price.Value);
         if (product.RequiresGeneratedVariants)
         {
             if (product.Variants.Count == 0) return Result<Guid>.Failure(ProductErrors.InvalidVariants);

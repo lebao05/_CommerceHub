@@ -7,4 +7,8 @@ public sealed record VariantSnapshotRow(
     string ProductName,
     decimal UnitPrice,
     bool IsActive,
-    Guid[] CategoryIds);
+    Guid[] CategoryIds,
+    decimal AvailableStock,
+    VariantOptionRow[] Options);
+
+public sealed record VariantOptionRow(string Name, string Value);

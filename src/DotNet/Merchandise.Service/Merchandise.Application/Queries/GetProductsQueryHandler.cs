@@ -58,7 +58,7 @@ public sealed class GetProductsQueryHandler
                     option.Name,
                     option.Values
                         .OrderBy(value => value.Created)
-                        .Select(value => new ProductOptionValueDto(value.Id, value.Value))
+                        .Select(value => new ProductOptionValueDto(value.Id, value.Value, value.Price))
                         .ToList()))
                 .ToList(),
             product.Media

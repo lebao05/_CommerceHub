@@ -27,7 +27,11 @@ public sealed class ProductOptionController : ApiController
         CancellationToken cancellationToken)
     {
         var result = await _sender.Send(
-            new CreateProductOptionCommand(productId, request.Name, request.Values, request.ExistingVariantsValue),
+            new CreateProductOptionCommand(productId, request.Name,
+                request.Values?.Select(value => value is null
+                    ? new ProductOptionValueInput("", null)
+                    : new ProductOptionValueInput(value.Value, value.Price)).ToArray(),
+                request.ExistingVariantsValue),
             cancellationToken);
 
         return result.IsSuccess
@@ -83,13 +87,13 @@ public sealed class ProductOptionController : ApiController
         CancellationToken cancellationToken)
     {
         var result = await _sender.Send(
-            new CreateProductOptionValueCommand(productId, optionId, request.Value),
+            new CreateProductOptionValueCommand(productId, optionId, request.Value, request.Price),
             cancellationToken);
 
         return result.IsSuccess
             ? Created(
                 $"/api/products/{productId}/options/{optionId}/values/{result.Value}",
-                new ProductOptionValueResponse(result.Value, optionId, request.Value))
+            new ProductOptionValueResponse(result.Value, optionId, request.Value, request.Price))
             : HandleFailure(result);
     }
 
@@ -106,7 +110,7 @@ public sealed class ProductOptionController : ApiController
         CancellationToken cancellationToken)
     {
         var result = await _sender.Send(
-            new UpdateProductOptionValueCommand(productId, optionId, valueId, request.Value),
+            new UpdateProductOptionValueCommand(productId, optionId, valueId, request.Value, request.Price),
             cancellationToken);
 
         return result.IsSuccess ? NoContent() : HandleFailure(result);
