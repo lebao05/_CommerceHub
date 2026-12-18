@@ -11,7 +11,8 @@ public sealed record ProductDto(
     string Status,
     bool IsFeatured,
     IReadOnlyList<ProductOptionDto> Options,
-    IReadOnlyList<ProductMediaDto> Media);
+    IReadOnlyList<ProductMediaDto> Media,
+    IReadOnlyList<ProductVariantDto> Variants);
 
 public sealed record ProductOptionDto(
     Guid Id,
@@ -19,3 +20,4 @@ public sealed record ProductOptionDto(
     IReadOnlyList<ProductOptionValueDto> Values);
 
 public sealed record ProductOptionValueDto(Guid Id, string Value);
+public sealed record ProductVariantDto(Guid Id, decimal Price, bool IsActive, IReadOnlyList<Guid> OptionValueIds);

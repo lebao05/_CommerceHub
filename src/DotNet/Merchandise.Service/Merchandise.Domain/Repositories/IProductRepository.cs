@@ -6,6 +6,10 @@ namespace Merchandise.Domain.Repositories;
 public interface IProductRepository : IRepository<Product>
 {
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+    void AddStockItems(IEnumerable<ProductVariant> variants);
+    void TrackNewOption(ProductOption option);
+    void TrackNewOptionValue(ProductOptionValue value);
+    Task<StockItem?> GetStockForUpdateAsync(Guid variantId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Variant rows joined with their owning product, restricted to the given variant ids. Used to

@@ -123,7 +123,7 @@ is marked `void` and a new row is created — payment history is preserved.
 | --- | --- | --- |
 | `id` | `uuid` PK | |
 | `order_id` | `uuid` FK→`orders.id` ON DELETE CASCADE | unique — one payment per order |
-| `provider` | `varchar(32)` | `stripe`, `vnpay`, `momo`, `cod`, `bank_transfer` |
+| `provider` | `varchar(32)` | `vnpay`, `momo`, `bank_transfer` |
 | `status` | `varchar(16)` | `pending`, `authorized`, `captured`, `failed`, `void`, `refunded` |
 | `amount` | `numeric(18,4)` | |
 | `currency` | `char(3)` | |
@@ -357,6 +357,13 @@ Three layers:
 ```
 Host=127.0.0.1;Port=5432;Database=orderdb;Username=postgres;Password=...
 ```
+
+Configure this as `ConnectionStrings:OrderDb` (for example,
+`ConnectionStrings__OrderDb` in the API environment).
+
+The shared outbox implementation is in `BuildingBlocks.Infrastructure.Outbox`.
+Services can inherit `OutboxDbContextBase` and register
+`AddOutboxProcessor<TDbContext>()` to persist and dispatch their domain events.
 
 ## 10. Open questions
 

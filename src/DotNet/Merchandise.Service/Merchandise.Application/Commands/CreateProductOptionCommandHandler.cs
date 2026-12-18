@@ -3,6 +3,7 @@ using MediatR;
 using Merchandise.Domain.Entities;
 using Merchandise.Domain.Errors;
 using Merchandise.Domain.Repositories;
+using Merchandise.Domain.Enums;
 
 namespace Merchandise.Application.Commands;
 
@@ -41,7 +42,18 @@ public sealed class CreateProductOptionCommandHandler
             return Result<Guid>.Failure(ProductOptionErrors.ProductNotFound);
         }
 
-        if (product.Options.Any(option => option.Name == request.Name))
+        if (product.Status == ProductStatus.Archived)
+            return Result<Guid>.Failure(ProductErrors.InvalidStatus);
+        var values = (request.Values ?? []).Select(value => value?.Trim() ?? "").ToArray();
+        if (values.Any(value => value.Length is 0 or > 100) ||
+            values.Distinct(StringComparer.OrdinalIgnoreCase).Count() != values.Length)
+            return Result<Guid>.Failure(ProductOptionErrors.ValueAlreadyExists);
+        var existingValue = Array.FindIndex(values, value =>
+            string.Equals(value, request.ExistingVariantsValue?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (product.RequiresGeneratedVariants && (existingValue < 0 || product.Variants.Count == 0))
+            return Result<Guid>.Failure(ProductErrors.InvalidVariants);
+
+        if (product.Options.Any(option => string.Equals(option.Name, request.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
         {
             return Result<Guid>.Failure(ProductOptionErrors.OptionNameAlreadyExists);
         }
@@ -51,7 +63,16 @@ public sealed class CreateProductOptionCommandHandler
             return Result<Guid>.Failure(ProductOptionErrors.MaximumOptionsConflict);
         }
 
-        var option = product.AddOption(request.Name);
+        var option = product.AddOption(request.Name.Trim());
+        var addedValues = values.Select(option.AddValue).ToArray();
+        if (product.RequiresGeneratedVariants)
+        {
+            // Preserve existing variant IDs and stock under the explicitly selected value.
+            foreach (var variant in product.Variants) variant.AddOption(addedValues[existingValue].Id);
+            try { _productRepository.AddStockItems(product.GenerateMissingVariants(product.Variants.OrderBy(v => v.DisplayOrder).First().Price)); }
+            catch (InvalidOperationException) { return Result<Guid>.Failure(ProductErrors.InvalidVariants); }
+        }
+        _productRepository.TrackNewOption(option);
         await _productRepository.SaveChangesAsync(cancellationToken);
 
         return Result<Guid>.Success(option.Id);

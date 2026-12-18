@@ -15,4 +15,5 @@ public sealed record VariantSnapshotDto(
     Guid ProductId,
     string ProductName,
     decimal UnitPrice,
-    bool IsActive);
+    bool IsActive,
+    Guid[] CategoryIds);

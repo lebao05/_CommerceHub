@@ -7,4 +7,4 @@ namespace Order.Application.IntegrationEvents;
 /// to continue the saga.
 /// </summary>
 public sealed record OrderStatusChangedToStockConfirmedIntegrationEvent(
-    Guid OrderId) : IntegrationEvent, IRequiresSubscriber;
+    Guid OrderId) : IntegrationEvent;

@@ -46,6 +46,10 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddScoped<Order.API.Payments.VnpayGateway>();
+builder.Services.AddScoped<Order.API.Payments.VnpayPaymentProcessor>();
+builder.Services.AddHttpClient("VnpayQuery", client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddHostedService<Order.API.Payments.VnpayReconciliationWorker>();
 
 // Application handlers live in Order.Application; this is the assembly MediatR has to scan.
 builder.Services.AddMediatR(typeof(CreateOrderCommandHandler).Assembly);
@@ -57,7 +61,8 @@ builder.Services
         options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         options.PropertyNameCaseInsensitive = true;
     })
-    .AddSubscription<GracePeriodConfirmedIntegrationEvent, GracePeriodConfirmedIntegrationEventHandler>()
+    .AddSubscription<OrderPromotionValidatedIntegrationEvent, OrderPromotionValidatedHandler>()
+    .AddSubscription<OrderPromotionRejectedIntegrationEvent, OrderPromotionRejectedHandler>()
     .AddSubscription<OrderStockConfirmedIntegrationEvent, OrderStockConfirmedIntegrationEventHandler>()
     .AddSubscription<OrderStockRejectedIntegrationEvent, OrderStockRejectedIntegrationEventHandler>();
 builder.Services.AddOrderInfrastructure(builder.Configuration);

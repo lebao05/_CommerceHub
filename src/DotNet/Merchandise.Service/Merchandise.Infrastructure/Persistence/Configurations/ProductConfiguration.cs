@@ -35,6 +35,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             .IsRequired(false);
 
         builder.Ignore(p => p.CategoryIds);
+        builder.Ignore(p => p.RequiresGeneratedVariants);
 
         builder.Property(p => p.Status)
             .HasConversion<string>()

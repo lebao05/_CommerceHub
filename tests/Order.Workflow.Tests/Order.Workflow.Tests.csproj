@@ -11,6 +11,7 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
     <ProjectReference Include="../../src/DotNet/Order.Service/Order.Domain/Order.Domain.csproj" />
+    <ProjectReference Include="../../src/DotNet/Promotion.Service/Promotion.Domain/Promotion.Domain.csproj" />
     <ProjectReference Include="../../src/DotNet/BuildingBlocks/BuildingBlocks.Infrastructure/BuildingBlocks.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

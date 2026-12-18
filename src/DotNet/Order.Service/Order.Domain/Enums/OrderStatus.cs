@@ -16,5 +16,6 @@ public enum OrderStatus
     Delivered = 7,
     Completed = 8,
     Failed = 9,
-    Cancelled = 10
+    Cancelled = 10,
+    AwaitingPayment = 11
 }

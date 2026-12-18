@@ -2,14 +2,21 @@ using BuildingBlocks.Core.Domain;
 
 namespace Order.Domain.Events;
 
-public sealed class OrderSubmittedDomainEvent : EventBase, IScheduledDomainEvent
+public sealed class OrderSubmittedDomainEvent : EventBase
 {
     public Guid OrderId { get; }
-    public DateTime DueAt { get; }
+    public Guid CustomerId { get; }
+    public string? CouponCode { get; }
+    public IReadOnlyList<OrderPromotionLine> Lines { get; }
 
-    public OrderSubmittedDomainEvent(Guid orderId, DateTime dueAt)
+    public OrderSubmittedDomainEvent(Guid orderId, Guid customerId, string? couponCode,
+        IReadOnlyList<OrderPromotionLine> lines)
     {
         OrderId = orderId;
-        DueAt = dueAt;
+        CustomerId = customerId;
+        CouponCode = couponCode;
+        Lines = lines;
     }
 }
+
+public sealed record OrderPromotionLine(decimal UnitPrice, decimal Quantity, Guid[] CategoryIds);

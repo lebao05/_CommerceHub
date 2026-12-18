@@ -27,4 +27,5 @@ message VariantSnapshot {
   // Decimal serialized with the invariant culture to keep money exact.
   string unit_price = 4;
   bool is_active = 5;
+  repeated string category_ids = 6;
 }

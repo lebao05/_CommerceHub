@@ -39,14 +39,19 @@ public sealed class VariantLookupGrpcService : VariantLookup.VariantLookupBase
         }
 
         var response = new GetVariantsResponse();
-        response.Variants.AddRange(result.Value.Select(snapshot => new VariantSnapshot
+        foreach (var snapshot in result.Value)
         {
+            var variant = new VariantSnapshot
+            {
             VariantId = snapshot.VariantId.ToString(),
             ProductId = snapshot.ProductId.ToString(),
             ProductName = snapshot.ProductName,
             UnitPrice = snapshot.UnitPrice.ToString(CultureInfo.InvariantCulture),
             IsActive = snapshot.IsActive
-        }));
+            };
+            variant.CategoryIds.AddRange(snapshot.CategoryIds.Select(id => id.ToString()));
+            response.Variants.Add(variant);
+        }
 
         return response;
     }

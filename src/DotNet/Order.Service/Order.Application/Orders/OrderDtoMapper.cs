@@ -58,5 +58,7 @@ internal static class OrderDtoMapper
                     shipment.ShippedAt,
                     shipment.DeliveredAt,
                     shipment.ShippingFee))
-                .ToArray());
+                .ToArray(),
+            order.DiscountAmount,
+            order.PromotionId);
 }

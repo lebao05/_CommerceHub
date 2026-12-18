@@ -19,6 +19,8 @@ public abstract class ApiController(ISender sender) : ControllerBase
         var error = result.FirstError;
         var (status, title) = error.Code switch
         {
+            _ when error.Code.EndsWith(".PromotionUnavailable", StringComparison.Ordinal) =>
+                (StatusCodes.Status503ServiceUnavailable, "Service Unavailable"),
             _ when error.Code.EndsWith(".NotFound", StringComparison.Ordinal) =>
                 (StatusCodes.Status404NotFound, "Not Found"),
             _ when error.Code.EndsWith(".AlreadyExists", StringComparison.Ordinal) ||

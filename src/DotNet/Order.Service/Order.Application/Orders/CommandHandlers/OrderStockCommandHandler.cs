@@ -39,6 +39,10 @@ public sealed class OrderStockCommandHandler
         try
         {
             order.MarkStockConfirmed();
+            if (order.PromotionExpiresAt <= DateTime.UtcNow.AddMinutes(16))
+                order.Cancel("Promotion reservation expired before payment.");
+            else
+                order.StartPayment();
         }
         catch (InvalidOperationException)
         {

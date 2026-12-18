@@ -15,7 +15,8 @@ public sealed record CreateOrderCommandTx(
     string? PaymentMethod = null,
     string? CustomerPhone = null,
     string? Notes = null,
-    string? IdempotencyKey = null)
+    string? IdempotencyKey = null,
+    string? CouponCode = null)
     : CreateOrderCommand(
         CustomerId,
         Channel,
@@ -25,5 +26,6 @@ public sealed record CreateOrderCommandTx(
         PaymentMethod,
         CustomerPhone,
         Notes,
-        IdempotencyKey),
+        IdempotencyKey,
+        CouponCode),
       ITxRequest;

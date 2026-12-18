@@ -62,7 +62,9 @@ public sealed record OrderDto(
     OrderAddressDto ShippingAddress,
     IReadOnlyList<OrderItemDto> Items,
     OrderPaymentDto? Payment,
-    IReadOnlyList<OrderShipmentDto> Shipments);
+    IReadOnlyList<OrderShipmentDto> Shipments,
+    decimal DiscountAmount,
+    Guid? PromotionId);
 
 /// <summary>Row shape for the order list: enough to render a history page without loading lines.</summary>
 public sealed record OrderSummaryDto(

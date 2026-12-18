@@ -30,7 +30,7 @@ public sealed class UpdateProductOptionCommandHandler
             return Result.Failure(ProductOptionErrors.NameTooLong);
         }
 
-        var product = await _productRepository.GetByIdWithOptionsAsync(
+        var product = await _productRepository.GetByIdWithOptionsForUpdateAsync(
             request.ProductId,
             cancellationToken);
 

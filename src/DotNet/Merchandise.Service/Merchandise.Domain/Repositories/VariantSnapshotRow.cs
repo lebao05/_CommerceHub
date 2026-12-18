@@ -6,4 +6,5 @@ public sealed record VariantSnapshotRow(
     Guid ProductId,
     string ProductName,
     decimal UnitPrice,
-    bool IsActive);
+    bool IsActive,
+    Guid[] CategoryIds);

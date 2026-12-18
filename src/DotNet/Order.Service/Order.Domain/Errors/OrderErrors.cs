@@ -39,6 +39,15 @@ public static class OrderErrors
     public static readonly Error InvalidChannel =
         new("Order.InvalidChannel", "The requested order channel is not supported.");
 
+    public static readonly Error InvalidPaymentMethod =
+        new("Order.InvalidPaymentMethod", "The requested payment method is not supported.");
+
+    public static readonly Error InvalidCoupon =
+        new("Order.InvalidCoupon", "Coupon is invalid, ineligible or exhausted.");
+
+    public static readonly Error PromotionUnavailable =
+        new("Order.PromotionUnavailable", "Promotion service is unavailable. Please retry checkout.");
+
     public static readonly Error VariantUnavailable =
         new("Order.VariantUnavailable", "One or more requested product variants are unavailable.");
 

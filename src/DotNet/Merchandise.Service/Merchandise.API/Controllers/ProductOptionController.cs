@@ -27,7 +27,7 @@ public sealed class ProductOptionController : ApiController
         CancellationToken cancellationToken)
     {
         var result = await _sender.Send(
-            new CreateProductOptionCommand(productId, request.Name),
+            new CreateProductOptionCommand(productId, request.Name, request.Values, request.ExistingVariantsValue),
             cancellationToken);
 
         return result.IsSuccess

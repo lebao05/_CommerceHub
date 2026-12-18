@@ -31,6 +31,7 @@ public sealed class VariantCatalogClient : IVariantCatalog
                     Guid.Parse(variant.ProductId),
                     Guid.Parse(variant.VariantId),
                     variant.ProductName,
-                    decimal.Parse(variant.UnitPrice, CultureInfo.InvariantCulture)));
+                    decimal.Parse(variant.UnitPrice, CultureInfo.InvariantCulture),
+                    variant.CategoryIds.Select(Guid.Parse).ToArray()));
     }
 }

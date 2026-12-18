@@ -41,7 +41,8 @@ public sealed class OrdersController : ApiController
                 request.PaymentMethod,
                 request.CustomerPhone,
                 request.Notes,
-                idempotencyKey ?? request.IdempotencyKey),
+                idempotencyKey ?? request.IdempotencyKey,
+                request.CouponCode),
             cancellationToken);
 
         return result.IsSuccess

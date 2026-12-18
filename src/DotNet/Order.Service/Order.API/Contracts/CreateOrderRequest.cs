@@ -12,4 +12,5 @@ public sealed record CreateOrderRequest(
     string? PaymentMethod = null,
     string? CustomerPhone = null,
     string? Notes = null,
-    string? IdempotencyKey = null);
+    string? IdempotencyKey = null,
+    string? CouponCode = null);

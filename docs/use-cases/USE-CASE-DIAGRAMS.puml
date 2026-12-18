@@ -105,7 +105,6 @@ CANCELLED --> [*]
 actor Customer
 participant "Order Service" as Order
 participant "Payment Service" as Payment
-participant "Stripe Provider" as Stripe
 participant "VNPay Provider" as VNPay
 queue "Message Broker" as Broker
 database "Payment DB" as DB
@@ -117,10 +116,7 @@ Payment -> DB: Create Payment (PENDING)
 
 Customer -> Payment: Submit Payment Details
 Payment -> Payment: Select Provider
-alt Credit Card (Stripe)
-    Payment -> Stripe: Process Payment
-    Stripe --> Payment: Transaction Result
-else E-Wallet (VNPay)
+alt VNPay
     Payment -> VNPay: Generate Payment URL
     VNPay --> Payment: Payment URL
     Payment --> Customer: Redirect to VNPay

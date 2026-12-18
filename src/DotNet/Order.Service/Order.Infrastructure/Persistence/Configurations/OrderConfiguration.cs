@@ -15,7 +15,8 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<OrderEntity>
         {
             table.HasCheckConstraint("ck_orders_subtotal_nonnegative", "subtotal >= 0");
             table.HasCheckConstraint("ck_orders_shipping_fee_nonnegative", "shipping_fee >= 0");
-            table.HasCheckConstraint("ck_orders_grand_total", "grand_total = subtotal + shipping_fee");
+            table.HasCheckConstraint("ck_orders_discount_nonnegative", "discount_amount >= 0 AND discount_amount <= subtotal");
+            table.HasCheckConstraint("ck_orders_grand_total", "grand_total = subtotal + shipping_fee - discount_amount");
         });
 
         builder.HasKey(order => order.Id);
@@ -28,6 +29,7 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<OrderEntity>
             .IsRequired();
         builder.Property(order => order.Subtotal).HasPrecision(18, 4);
         builder.Property(order => order.ShippingFee).HasPrecision(18, 4);
+        builder.Property(order => order.DiscountAmount).HasPrecision(18, 4).HasDefaultValue(0m);
         builder.Property(order => order.GrandTotal).HasPrecision(18, 4);
         builder.Property(order => order.IdempotencyKey).HasMaxLength(128);
         builder.Property(order => order.PlacedAt).IsRequired();

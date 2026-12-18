@@ -5,7 +5,8 @@ public sealed record CatalogVariant(
     Guid ProductId,
     Guid VariantId,
     string ProductName,
-    decimal UnitPrice);
+    decimal UnitPrice,
+    IReadOnlyList<Guid> CategoryIds);
 
 /// <summary>
 /// Read-only catalog port. The implementation in Order.Infrastructure calls Merchandise over gRPC;

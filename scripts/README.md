@@ -341,10 +341,6 @@ GOOGLE_CLIENT_SECRET=your-google-client-secret
 FACEBOOK_APP_ID=your-facebook-app-id
 FACEBOOK_APP_SECRET=your-facebook-app-secret
 
-# Stripe Payment
-STRIPE_API_KEY=your-stripe-api-key
-STRIPE_WEBHOOK_SECRET=your-stripe-webhook-secret
-
 # SendGrid Email
 SENDGRID_API_KEY=your-sendgrid-api-key
 

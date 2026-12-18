@@ -34,7 +34,8 @@ public sealed class GetVariantSnapshotsQueryHandler
                 variant.ProductId,
                 variant.ProductName,
                 variant.UnitPrice,
-                variant.IsActive))
+                variant.IsActive,
+                variant.CategoryIds))
             .ToArray();
 
         return Result<IReadOnlyList<VariantSnapshotDto>>.Success(snapshots);

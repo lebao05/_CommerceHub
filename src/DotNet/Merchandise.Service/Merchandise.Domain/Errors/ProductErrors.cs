@@ -10,6 +10,11 @@ namespace Merchandise.Domain.Errors;
 /// </summary>
 public static class ProductErrors
 {
+    public static readonly Error InvalidVariants = new("Product.InvalidVariants",
+        "Provide a positive price and valid variant combinations. Each option must have at least one value.");
+    public static readonly Error InvalidStatus = new("Product.InvalidStatusConflict", "This operation is not allowed for the product status.");
+    public static readonly Error VariantNotFound = new("Product.VariantNotFound", "The requested product variant was not found.");
+    public static readonly Error InvalidStock = new("Product.InvalidStock", "Stock must be nonnegative and at least the reserved quantity.");
     public static readonly Error NameRequired =
         new("Product.NameRequired", "Product name is required.");
 

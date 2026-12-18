@@ -472,7 +472,7 @@
    - timestamp: "Payment completed"
 3. Service adds tags:
    - order.amount: 99.99
-   - payment.method: "stripe"
+   - payment.method: "vnpay"
    - inventory.reserved: true
 4. Service logs important events in span
 5. Service ends span

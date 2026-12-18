@@ -73,7 +73,8 @@ builder.Services
         options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         options.PropertyNameCaseInsensitive = true;
     })
-    .AddSubscription<OrderStatusChangedToAwaitingValidationIntegrationEvent, CheckOrderStockHandler>();
+    .AddSubscription<OrderStatusChangedToAwaitingValidationIntegrationEvent, CheckOrderStockHandler>()
+    .AddSubscription<OrderStatusChangedIntegrationEvent, SettleOrderStockHandler>();
 builder.Services.Configure<ProductMediaUploadOptions>(
     builder.Configuration.GetSection(ProductMediaUploadOptions.SectionName));
 builder.Services.AddControllers()

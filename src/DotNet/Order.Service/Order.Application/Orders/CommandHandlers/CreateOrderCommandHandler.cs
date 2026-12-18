@@ -11,8 +11,7 @@ using OrderEntity = Order.Domain.Entities.Order;
 namespace Order.Application.Orders.CommandHandlers;
 
 /// <summary>
-/// Checkout snapshots catalog lines and saves a Submitted order with a scheduled
-/// outbox event for the end of the grace period.
+/// Checkout snapshots catalog lines and saves a Submitted order with its outbox events.
 /// </summary>
 public sealed class CreateOrderCommandHandler
     : IRequestHandler<CreateOrderCommand, Result<OrderDto>>,
@@ -21,16 +20,10 @@ public sealed class CreateOrderCommandHandler
     private readonly IOrderRepository _orders;
     private readonly IVariantCatalog _catalog;
 
-    private readonly TimeSpan _gracePeriod;
-
-    public CreateOrderCommandHandler(IOrderRepository orders, IVariantCatalog catalog,
-        Microsoft.Extensions.Configuration.IConfiguration configuration)
+    public CreateOrderCommandHandler(IOrderRepository orders, IVariantCatalog catalog)
     {
         _orders = orders;
         _catalog = catalog;
-        var seconds = int.Parse(configuration["GracePeriod:Seconds"] ?? "30");
-        if (seconds < 0) throw new InvalidOperationException("Grace period cannot be negative.");
-        _gracePeriod = TimeSpan.FromSeconds(seconds);
     }
 
     public async Task<Result<OrderDto>> Handle(
@@ -47,6 +40,12 @@ public sealed class CreateOrderCommandHandler
             return Result<OrderDto>.Failure(OrderErrors.InvalidChannel);
         }
 
+        if (request.PaymentMethod is not null &&
+            !string.Equals(request.PaymentMethod.Trim(), "vnpay", StringComparison.OrdinalIgnoreCase))
+        {
+            return Result<OrderDto>.Failure(OrderErrors.InvalidPaymentMethod);
+        }
+
         if (!string.IsNullOrWhiteSpace(request.IdempotencyKey))
         {
             var existing = await _orders.FindByIdempotencyKeyAsync(
@@ -55,6 +54,8 @@ public sealed class CreateOrderCommandHandler
 
             if (existing is not null)
             {
+                if (existing.CustomerId != request.CustomerId)
+                    return Result<OrderDto>.Failure(OrderErrors.DuplicateIdempotencyKey);
                 return Result<OrderDto>.Success(OrderDtoMapper.ToDto(existing));
             }
         }
@@ -104,7 +105,10 @@ public sealed class CreateOrderCommandHandler
                     variant.UnitPrice);
             }
 
-            order.ScheduleValidation(DateTime.UtcNow.Add(_gracePeriod));
+            if (order.GrandTotal <= 0)
+                return Result<OrderDto>.Failure(OrderErrors.InvalidTotals);
+            order.Submit(request.CouponCode?.Trim(), variants.ToDictionary(
+                pair => pair.Key, pair => pair.Value.CategoryIds.ToArray()));
         }
         catch (ArgumentOutOfRangeException)
         {

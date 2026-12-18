@@ -112,6 +112,13 @@ namespace Order.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("delivered_at");
 
+                    b.Property<decimal>("DiscountAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("discount_amount");
+
                     b.Property<decimal>("GrandTotal")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)")
@@ -136,6 +143,18 @@ namespace Order.Infrastructure.Migrations
                     b.Property<DateTime>("PlacedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("placed_at");
+
+                    b.Property<DateTime?>("PromotionExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("promotion_expires_at");
+
+                    b.Property<Guid?>("PromotionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("promotion_id");
+
+                    b.Property<Guid?>("PromotionReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("promotion_reservation_id");
 
                     b.Property<DateTime?>("ShippedAt")
                         .HasColumnType("timestamp with time zone")
@@ -182,7 +201,9 @@ namespace Order.Infrastructure.Migrations
 
                     b.ToTable("orders", null, t =>
                         {
-                            t.HasCheckConstraint("ck_orders_grand_total", "grand_total = subtotal + shipping_fee");
+                            t.HasCheckConstraint("ck_orders_discount_nonnegative", "discount_amount >= 0 AND discount_amount <= subtotal");
+
+                            t.HasCheckConstraint("ck_orders_grand_total", "grand_total = subtotal + shipping_fee - discount_amount");
 
                             t.HasCheckConstraint("ck_orders_shipping_fee_nonnegative", "shipping_fee >= 0");
 

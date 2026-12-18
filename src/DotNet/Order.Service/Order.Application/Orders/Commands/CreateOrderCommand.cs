@@ -15,5 +15,6 @@ public record CreateOrderCommand(
     string? PaymentMethod = null,
     string? CustomerPhone = null,
     string? Notes = null,
-    string? IdempotencyKey = null)
+    string? IdempotencyKey = null,
+    string? CouponCode = null)
     : IRequest<Result<OrderDto>>;

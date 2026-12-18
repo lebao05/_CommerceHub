@@ -51,7 +51,7 @@ Customer Checkout → Order Delivered
 │   Service    │
 └──────┬───────┘
        │
-       │ 8. Process Payment (Stripe/VNPay)
+       │ 8. Process Payment (MoMo/VNPay)
        │ 9. PaymentCompleted Event
        ↓
 ┌────────────────────────┐
@@ -500,10 +500,10 @@ TraceId: "trace-abc-123" (Unique per customer request)
 │  │   │  ┌─────────────────────────┐    │││
 │  │   │  │ Tags:                   │    │││
 │  │   │  │ - service: payment      │    │││
-│  │   │  │ - provider: stripe      │    │││
+│  │   │  │ - provider: vnpay      │    │││
 │  │   │  │ - amount: 99.99         │    │││
 │  │   │  │                         │    │││
-│  │   │  │ Span 5: Stripe API Call │    │││
+│  │   │  │ Span 5: VNPay API Call │    │││
 │  │   │  │ Duration: 550ms         │    │││
 │  │   │  └─────────────────────────┘    │││
 │  │   └──────────────────────────────────┘││
@@ -515,10 +515,10 @@ Gateway (850ms)
   └─ Order Service (800ms)
       ├─ Inventory Service (150ms)
       └─ Payment Service (600ms)
-          └─ Stripe API (550ms)
+          └─ VNPay API (550ms)
 
-Critical Path: Gateway → Order → Payment → Stripe
-Bottleneck: Stripe API call (550ms / 850ms = 65% of total time)
+Critical Path: Gateway → Order → Payment → VNPay
+Bottleneck: VNPay API call (550ms / 850ms = 65% of total time)
 ```
 
 ## 7. Circuit Breaker State Transitions

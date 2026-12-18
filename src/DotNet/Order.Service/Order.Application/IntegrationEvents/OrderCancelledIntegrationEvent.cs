@@ -8,4 +8,4 @@ namespace Order.Application.IntegrationEvents;
 /// </summary>
 public sealed record OrderCancelledIntegrationEvent(
     Guid OrderId,
-    string? Reason) : IntegrationEvent;
+    string? Reason) : IntegrationEvent, IRequiresSubscriber;

@@ -3,6 +3,7 @@ using BuildingBlocks.Infrastructure.EfCore;
 using MediatR;
 using Order.Application.IntegrationEvents;
 using Order.Domain.Events;
+using Order.Domain.Enums;
 
 namespace Order.Infrastructure.Eventing;
 
@@ -30,6 +31,13 @@ public sealed class OrderSagaDomainEventHandler
     {
         switch (notification.Event)
         {
+            case OrderSubmittedDomainEvent submitted:
+                await _eventBus.PublishAsync(
+                    new OrderStatusChangedToSubmittedIntegrationEvent(submitted.OrderId, submitted.CustomerId,
+                        submitted.CouponCode, submitted.Lines.Select(line => new PromotionOrderLine(
+                            line.UnitPrice, line.Quantity, line.CategoryIds)).ToArray()));
+                break;
+
             case OrderStatusChangedToAwaitingValidationDomainEvent awaitingValidation:
                 await _eventBus.PublishAsync(
                     new OrderStatusChangedToAwaitingValidationIntegrationEvent(
@@ -53,6 +61,16 @@ public sealed class OrderSagaDomainEventHandler
             case OrderCancelledDomainEvent cancelled:
                 await _eventBus.PublishAsync(
                     new OrderCancelledIntegrationEvent(cancelled.OrderId, cancelled.Reason));
+                break;
+
+            case PaymentStatusChangedDomainEvent { Status: PaymentStatus.Captured } captured:
+                await _eventBus.PublishAsync(new PaymentCompletedIntegrationEvent(
+                    captured.OrderId, captured.PaymentId, captured.ProviderChargeId, captured.Amount));
+                break;
+
+            case PaymentStatusChangedDomainEvent { Status: PaymentStatus.Failed } failed:
+                await _eventBus.PublishAsync(new PaymentFailedIntegrationEvent(
+                    failed.OrderId, failed.PaymentId, failed.FailureReason ?? "Payment failed."));
                 break;
         }
     }
