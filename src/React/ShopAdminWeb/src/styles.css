@@ -112,6 +112,10 @@ input, select, textarea {
 textarea { height: auto; padding: 10px; min-height: 80px; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-cool); border-color: var(--accent-cool); }
 label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.rich-text-field { grid-column: 1 / -1; }
+.rich-text-field .ck-editor { width: 100%; }
+.rich-text-field .ck-editor__editable_inline { min-height: 220px; }
+.field-hint { color: var(--muted); font-size: 12px; }
 
 button.btn {
   height: 40px;

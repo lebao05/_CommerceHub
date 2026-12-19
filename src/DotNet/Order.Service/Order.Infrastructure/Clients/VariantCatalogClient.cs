@@ -1,5 +1,5 @@
 using System.Globalization;
-using CommerceHub.Contracts.Variants.V1;
+using CommerceHub.Merchandise.Variants.V1;
 using Order.Application.Abstractions;
 
 namespace Order.Infrastructure.Clients;

@@ -8,7 +8,8 @@ namespace Merchandise.API.Controllers;
 
 [ApiController]
 [Route("api/catalog/products")]
-public sealed class CatalogController(ISender sender, IProductRepository products, IFileStorage files) : ControllerBase
+public sealed class CatalogController(ISender sender, IProductRepository products, IFileStorage files,
+    IWebHostEnvironment environment) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken token)
@@ -25,6 +26,14 @@ public sealed class CatalogController(ISender sender, IProductRepository product
             return NotFound();
         var media = product.Media.FirstOrDefault(m => m.Id == mediaId);
         if (media is null) return NotFound();
+        if (environment.IsDevelopment() && media.StorageKey.StartsWith("dev-seed/", StringComparison.Ordinal))
+        {
+            var name = media.StorageKey["dev-seed/".Length..];
+            if (name.Contains('/') || name.Contains('\\')) return NotFound();
+            var resource = $"Merchandise.API.SeedMedia.{name}";
+            var seedStream = typeof(CatalogController).Assembly.GetManifestResourceStream(resource);
+            return seedStream is null ? NotFound() : File(seedStream, "image/svg+xml");
+        }
         var stream = await files.OpenReadAsync(media.StorageKey, token);
         return stream is null ? NotFound() : File(stream, media.ContentType, enableRangeProcessing: true);
     }

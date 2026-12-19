@@ -2,7 +2,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './hooks/useTheme';
 import { I18nProvider } from './i18n/context';
 import { AuthProvider } from './contexts/AuthContext';
-import { Home as HomePage, Catalog as ProductListPage, ProductDetail as ProductDetailPage, Bag as CartPage, Checkout as CheckoutPage, Orders as MyOrdersPage, OrderDetail as OrderDetailPage } from './pages/CommercePages';
+import { Home as HomePage, Catalog as ProductListPage, ProductDetail as ProductDetailPage, Cart as CartPage, Checkout as CheckoutPage, Orders as MyOrdersPage, OrderDetail as OrderDetailPage } from './pages/CommercePages';
 
 import NewsPage from './pages/NewsPage';
 
@@ -13,7 +13,8 @@ import OrderConfirmationPage from './pages/OrderConfirmationPage';
 
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
-import { Account as MyAccountPage } from './pages/CommercePages';
+import MyAccountPage from './pages/MyAccountPage';
+import MyVouchersPage from './pages/MyVouchersPage';
 import NotFoundPage from './pages/NotFoundPage';
 import './App.css';
 
@@ -36,6 +37,7 @@ function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/my-account" element={<MyAccountPage />} />
+              <Route path="/my-vouchers" element={<MyVouchersPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </AuthProvider>

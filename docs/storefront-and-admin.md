@@ -14,6 +14,17 @@ existing identity and gateway secrets, databases, S3 storage and event bus using
 the service settings and environment variables. Apply the Merchandise and Order
 EF migrations before starting the apps.
 
+Merchandise, Order and Promotion read `RABBITMQ_URL` first, then
+`ConnectionStrings:EventBus`. Local appsettings use `localhost:5672`.
+For containers on the same Docker network, use `rabbitmq:5672` as in
+`docker/rabbitmq.env.example`. Replace the example password in both the broker
+and client configuration. Set `RABBITMQ_DEFAULT_USER` and
+`RABBITMQ_DEFAULT_PASS` when initializing a fresh broker. Existing RabbitMQ
+volumes retain their users and permissions, so configure the user on the broker
+if it already has data. Give the user permissions on the default virtual host.
+For host-run apps, set `RABBITMQ_URL` to the localhost URL or leave it unset
+to use the appsettings value.
+
 Create the `contentdb` database and set
 `ConnectionStrings__ContentDb` for Content.API. With `InitializeDatabase=true`
 it creates its campaigns table on startup. The database initialization script

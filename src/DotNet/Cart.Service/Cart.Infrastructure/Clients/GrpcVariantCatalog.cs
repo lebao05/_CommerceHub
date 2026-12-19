@@ -1,6 +1,6 @@
 using System.Globalization;
 using Cart.Application;
-using CommerceHub.Contracts.Variants.V1;
+using CommerceHub.Merchandise.Variants.V1;
 using Grpc.Core;
 
 namespace Cart.Infrastructure.Clients;

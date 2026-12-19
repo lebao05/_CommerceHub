@@ -1,13 +1,14 @@
 import { useEffect, useState, useRef, type ChangeEvent, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
-  User, Package, CreditCard, MapPin, Lock, Bell, ShieldCheck,
-  IdCard, LogOut, Camera, Check, Plus,
+  User, Package, CreditCard, MapPin, LogOut, Camera, Check, Plus,
 } from 'lucide-react';
 import MainLayout from '../layouts/MainLayout';
 import { useTranslation } from '../i18n/context';
 import type { en } from '../i18n/en';
 import { useAuth } from '../hooks/useAuth';
+import CustomerHubNav from '../components/CustomerHubNav';
+import './Cart.css';
 
 type Translator = (key: keyof typeof en) => string;
 
@@ -68,30 +69,9 @@ const initialProfile: UserProfile = {
   avatar: null,
 };
 
-const initialAddresses: Address[] = [
-  {
-    id: 'a1',
-    label: 'Home',
-    recipient: 'Alex Johnson',
-    phone: '+84 901 234 567',
-    street: '12 Le Loi, District 1',
-    city: 'Ho Chi Minh City',
-    isDefault: true,
-  },
-  {
-    id: 'a2',
-    label: 'Office',
-    recipient: 'Alex Johnson',
-    phone: '+84 901 234 567',
-    street: '8 Tran Hung Dao, Hoan Kiem',
-    city: 'Hanoi',
-    isDefault: false,
-  },
-];
+const initialAddresses: Address[] = [];
 
-const initialCards: Card[] = [
-  { id: 'c1', brand: 'visa', last4: '4242', exp: '08/27' },
-];
+const initialCards: Card[] = [];
 
 const initialNotif: NotificationPrefs = {
   promo: true,
@@ -107,7 +87,15 @@ const initialPrivacy: PrivacyPrefs = {
 function MyAccountPage() {
   const { t } = useTranslation();
   const { user, isAuthenticated, isLoading, logout } = useAuth();
-  const [section, setSection] = useState<SectionKey>('profile');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const candidateSection = searchParams.get('section') as SectionKey | null;
+  const section: SectionKey = candidateSection && ['profile','banks','addresses','password','notifications','privacy','personal'].includes(candidateSection)
+    ? candidateSection : 'profile';
+  const setSection = (value: SectionKey) => setSearchParams(current => {
+    const next = new URLSearchParams(current);
+    if (value === 'profile') next.delete('section'); else next.set('section', value);
+    return next;
+  });
   const [profile, setProfile] = useState<UserProfile>(initialProfile);
   const [draft, setDraft] = useState<UserProfile>(initialProfile);
   const [savedFlash, setSavedFlash] = useState(false);
@@ -163,21 +151,12 @@ function MyAccountPage() {
     setAddresses(prev => prev.filter(a => a.id !== id));
   };
 
-  // ── Sidebar items ────────────────────────────────────────────────
-  const sidebarItems: Array<{
-    key: SectionKey;
-    icon: typeof User;
-    label: string;
-  }> = [
-    { key: 'profile', icon: User, label: tt('accountMyProfile') },
-    { key: 'banks', icon: CreditCard, label: tt('accountBanks') },
-    { key: 'addresses', icon: MapPin, label: tt('accountAddresses') },
-    { key: 'password', icon: Lock, label: tt('accountChangePassword') },
-    { key: 'notifications', icon: Bell, label: tt('accountNotificationSettings') },
-    { key: 'privacy', icon: ShieldCheck, label: tt('accountPrivacy') },
-    { key: 'personal', icon: IdCard, label: tt('accountPersonalInfo') },
-  ];
+  const onAddAddress = (address: Omit<Address, 'id' | 'isDefault'>) => {
+    setAddresses(current => [...current.map(item => ({ ...item, isDefault: current.length === 0 ? false : item.isDefault })),
+      { ...address, id: crypto.randomUUID(), isDefault: current.length === 0 }]);
+  };
 
+  // ── Sidebar items ────────────────────────────────────────────────
   if (isLoading) {
     return (
       <MainLayout>
@@ -202,21 +181,16 @@ function MyAccountPage() {
 
   return (
     <MainLayout>
-      <div style={{ backgroundColor: 'var(--color-background)', minHeight: '100%' }}>
+      <div className="my-account-screen">
         {/* Page-level strip (Shopee-like account header) */}
-        <div style={{
+        <div className="my-account-banner" style={{
           background: 'linear-gradient(135deg, #EE4D2D 0%, #F97316 100%)',
           height: '120px',
         }} />
 
-        <div style={{
-          maxWidth: '1280px',
-          margin: '0 auto',
-          padding: '0 var(--spacing-md) var(--spacing-3xl)',
-          marginTop: '-70px',
-        }}>
+        <div className="my-account-root">
           {/* User card overlapping the gradient strip */}
-          <div style={{
+          <div className="my-account-summary-card" style={{
             backgroundColor: 'var(--color-background)',
             border: '1px solid var(--color-border)',
             borderRadius: 'var(--radius-md)',
@@ -304,70 +278,14 @@ function MyAccountPage() {
           </div>
 
           {/* 2-column layout: sidebar + content */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'minmax(220px, 260px) 1fr',
-            gap: 'var(--spacing-lg)',
-            alignItems: 'start',
-          }}>
+          <div className="ch-customer-hub-layout ch-my-account-layout">
             {/* Sidebar */}
-            <aside style={{
-              backgroundColor: 'var(--color-background)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-md)',
-              overflow: 'hidden',
-              position: 'sticky',
-              top: '120px',
-            }}>
-              <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                {sidebarItems.map(({ key, icon: Icon, label }) => {
-                  const isActive = section === key;
-                  return (
-                    <li key={key}>
-                      <button
-                        type="button"
-                        onClick={() => setSection(key)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '12px',
-                          width: '100%',
-                          padding: '14px 20px',
-                          background: isActive
-                            ? 'rgba(238, 77, 45, 0.08)'
-                            : 'transparent',
-                          color: isActive
-                            ? 'var(--color-accent-warm)'
-                            : 'var(--color-text-primary)',
-                          border: 'none',
-                          borderLeft: isActive
-                            ? '3px solid var(--color-accent-warm)'
-                            : '3px solid transparent',
-                          textAlign: 'left',
-                          fontSize: '14px',
-                          fontWeight: isActive ? 600 : 500,
-                          cursor: 'pointer',
-                          fontFamily: 'inherit',
-                          transition: 'background 0.15s',
-                        }}
-                        onMouseEnter={e => {
-                          if (!isActive) e.currentTarget.style.backgroundColor = 'var(--color-border)';
-                        }}
-                        onMouseLeave={e => {
-                          if (!isActive) e.currentTarget.style.backgroundColor = 'transparent';
-                        }}
-                      >
-                        <Icon size={18} />
-                        {label}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div style={{ height: '1px', backgroundColor: 'var(--color-border)' }} />
+            <aside>
+              <CustomerHubNav active="account" />
               <button
                 type="button"
                 onClick={logout}
+                className="ch-customer-hub-logout"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -392,13 +310,7 @@ function MyAccountPage() {
             </aside>
 
             {/* Content */}
-            <section style={{
-              backgroundColor: 'var(--color-background)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-md)',
-              padding: 'var(--spacing-xl)',
-              minHeight: '480px',
-            }}>
+            <section className="ch-customer-hub-content ch-account-content" key={section}>
               {section === 'profile' && (
                 <ProfileSection
                   draft={draft}
@@ -417,6 +329,7 @@ function MyAccountPage() {
                   addresses={addresses}
                   onSetDefault={onSetDefaultAddress}
                   onRemove={onRemoveAddress}
+                  onAdd={onAddAddress}
                   t={tt}
                 />
               )}
@@ -432,12 +345,6 @@ function MyAccountPage() {
           </div>
         </div>
 
-        {/* Responsive: stack on small screens */}
-        <style>{`
-          @media (max-width: 900px) {
-            .my-account-grid { grid-template-columns: 1fr !important; }
-          }
-        `}</style>
       </div>
     </MainLayout>
   );
@@ -464,6 +371,7 @@ function ProfileSection({
   return (
     <>
       <SectionHeader title={t('accountProfileTitle')} />
+      <p className="my-account-local-note">Profile edits are currently shown in this screen only and are not saved to the account.</p>
       <form
         onSubmit={onSave}
         style={{
@@ -575,7 +483,7 @@ function ProfileSection({
                 fontWeight: 500,
               }}>
                 <Check size={16} />
-                {t('accountSaved')}
+                Changes updated locally
               </span>
             )}
           </div>
@@ -745,10 +653,19 @@ interface AddressesSectionProps {
   addresses: Address[];
   onSetDefault: (id: string) => void;
   onRemove: (id: string) => void;
+  onAdd: (address: Omit<Address, 'id' | 'isDefault'>) => void;
   t: Translator;
 }
 
-function AddressesSection({ addresses, onSetDefault, onRemove, t }: AddressesSectionProps) {
+function AddressesSection({ addresses, onSetDefault, onRemove, onAdd, t }: AddressesSectionProps) {
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState({ label: '', recipient: '', phone: '', street: '', city: '' });
+  const saveAddress = (event: FormEvent) => {
+    event.preventDefault();
+    onAdd(draft);
+    setDraft({ label: '', recipient: '', phone: '', street: '', city: '' });
+    setAdding(false);
+  };
   return (
     <>
       <SectionHeader
@@ -756,6 +673,7 @@ function AddressesSection({ addresses, onSetDefault, onRemove, t }: AddressesSec
         action={
           <button
             type="button"
+            onClick={() => setAdding(value => !value)}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -776,6 +694,14 @@ function AddressesSection({ addresses, onSetDefault, onRemove, t }: AddressesSec
           </button>
         }
       />
+      {adding&&<form onSubmit={saveAddress} className="my-account-address-form">
+        {(['label','recipient','phone','street','city'] as const).map(field=><label key={field}>
+          {field==='label'?'Address label':field==='recipient'?'Recipient name':field==='phone'?'Phone number':field==='street'?'Street address':'City'}
+          <input required value={draft[field]} onChange={event=>setDraft(current=>({...current,[field]:event.target.value}))}/>
+        </label>)}
+        <button type="button" className="my-account-address-cancel" onClick={()=>setAdding(false)}>Cancel</button>
+        <button type="submit" className="my-account-address-save">Save address</button>
+      </form>}
       {addresses.length === 0 ? (
         <EmptyState icon={MapPin} message={t('accountNoAddresses')} />
       ) : (
@@ -992,7 +918,7 @@ function PersonalInfoSection({
         <Field label={t('accountPersonalId')}>
           <input
             type="text"
-            defaultValue="079XXXXXXXXX"
+            defaultValue="—"
             className="my-account-input"
             readOnly
           />

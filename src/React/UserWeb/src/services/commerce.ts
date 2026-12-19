@@ -15,7 +15,7 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
     data.detail || data.error || data.title || 'Unable to complete this request.');
   return data as T;
 }
-export type Product = { id: string; name: string; slug: string; description: string; status: string; categoryIds: string[];
+export type Product = { id: string; name: string; slug: string; description: string; status: string; brandId: string|null; categoryIds: string[]; isFeatured: boolean;
   media: {id: string; mediaType: string}[];
   options: {id: string; name: string; values: {id: string; value: string; price: number}[]}[];
   variants: {id: string; price: number; isActive: boolean; optionValueIds: string[]}[] };
@@ -25,7 +25,8 @@ export type Cart = { items: {variantId: string; productId: string; productName: 
 export type Campaign = { id: string; kind: string; title: string; description: string; imageUrl: string;
   linkUrl: string; linkLabel: string };
 export type Order = {id: string; status: string; grandTotal: number; discountAmount: number;
-  placedAt: string; cancelReason?: string; items: {productName: string; quantity: number; unitPrice: number}[]};
+  placedAt: string; cancelReason?: string; items: {id: string; productId: string; variantId: string;
+    productName: string; quantity: number; unitPrice: number}[]};
 export const money = (value: number) => new Intl.NumberFormat('vi-VN', {style:'currency', currency:'VND'}).format(value);
 export const productImage = (p: Product) => {
   const media = p.media.find(m => m.mediaType === 'Image');

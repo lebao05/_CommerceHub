@@ -28,8 +28,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasIndex(p => p.Slug)
             .IsUnique();
 
-        builder.Property(p => p.Description)
-            .HasMaxLength(2000);
+        builder.Property(p => p.Description);
 
         builder.Property(p => p.BrandId)
             .IsRequired(false);

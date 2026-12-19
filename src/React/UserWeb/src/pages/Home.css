@@ -1,0 +1,143 @@
+.ch-featured-categories {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 54px 5vw 64px;
+}
+.ch-featured-categories h2 {
+  margin: 0 0 38px;
+  color: #252525;
+  font-size: clamp(21px, 2vw, 27px);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  text-align: center;
+}
+.ch-featured-categories-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.ch-featured-category {
+  position: relative;
+  display: flex;
+  min-height: 390px;
+  align-items: flex-start;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 17px 16px;
+  border-radius: 15px;
+  background-color: #777;
+  background-size: cover;
+  color: #fff;
+  text-decoration: none;
+  isolation: isolate;
+  transition: transform .24s ease, box-shadow .24s ease;
+}
+.ch-featured-category::before {
+  position: absolute;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(0,0,0,.28), transparent 42%, rgba(0,0,0,.28));
+  content: '';
+  inset: 0;
+  transition: background-color .24s ease;
+}
+.ch-featured-category:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(0,0,0,.16);
+}
+.ch-featured-category > span:first-child {
+  font-size: clamp(15px, 1.1vw, 20px);
+  font-weight: 850;
+  letter-spacing: -.02em;
+  text-shadow: 0 1px 8px rgba(0,0,0,.45);
+}
+.ch-featured-category-cta {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.92);
+  color: #202020;
+  font-size: 12px;
+  font-weight: 650;
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity .2s ease, transform .2s ease;
+}
+.ch-featured-category:hover .ch-featured-category-cta,
+.ch-featured-category:focus-visible .ch-featured-category-cta {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (max-width: 900px) {
+  .ch-featured-categories-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ch-featured-category { min-height: clamp(260px, 48vw, 390px); }
+}
+@media (max-width: 520px) {
+  .ch-featured-categories { padding: 38px 5vw 46px; }
+  .ch-featured-categories h2 { margin-bottom: 22px; }
+  .ch-featured-categories-grid { gap: 11px; }
+  .ch-featured-category { min-height: 230px; padding: 12px; border-radius: 11px; }
+  .ch-featured-category > span:first-child { font-size: 13px; }
+  .ch-featured-category-cta { right: 8px; bottom: 8px; opacity: 1; transform: none; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-featured-category, .ch-featured-category::before, .ch-featured-category-cta { transition: none; }
+}
+.ch-popular-brands {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 24px 5vw 50px;
+  text-align: center;
+}
+.ch-popular-brands .ch-eyebrow,
+.ch-top-selling .ch-eyebrow { color: #777; }
+.ch-popular-brands h2,
+.ch-top-selling h2 { margin: 7px 0 26px; color: #222; font-size: clamp(26px, 3vw, 38px); letter-spacing: -.045em; }
+.ch-popular-brand-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.ch-popular-brand-list a,
+.ch-popular-brand-list > span {
+  display: inline-flex;
+  min-width: 150px;
+  min-height: 58px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  border: 1px solid #e7e7e5;
+  background: #fff;
+  color: #222;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.04em;
+  text-decoration: none;
+  transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
+}
+.ch-popular-brand-list a:hover { transform: translateY(-2px); border-color: #222; background: #f8f8f6; }
+.ch-top-selling { padding-top: 18px; padding-bottom: 64px; }
+.ch-top-selling .ch-eyebrow,
+.ch-top-selling > h2 { display: block; text-align: center; }
+.ch-top-selling .ch-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+@media (max-width: 900px) {
+  .ch-top-selling .ch-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ch-popular-brand-list a,
+  .ch-popular-brand-list > span { min-width: 130px; }
+}
+@media (max-width: 520px) {
+  .ch-popular-brands { padding: 12px 5vw 35px; }
+  .ch-popular-brand-list { gap: 8px; }
+  .ch-popular-brand-list a,
+  .ch-popular-brand-list > span { min-width: 0; min-height: 44px; padding: 8px 12px; font-size: 14px; }
+  .ch-top-selling .ch-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-popular-brand-list a { transition: none; }
+}

@@ -1,7 +1,7 @@
 using Cart.Application;
 using Cart.Infrastructure.Redis;
 using Cart.Infrastructure.Clients;
-using CommerceHub.Contracts.Variants.V1;
+using CommerceHub.Merchandise.Variants.V1;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;

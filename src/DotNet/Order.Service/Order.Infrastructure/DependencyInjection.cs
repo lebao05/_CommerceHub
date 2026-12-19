@@ -9,7 +9,7 @@ using Order.Infrastructure.Clients;
 using Order.Infrastructure.Eventing;
 using Order.Infrastructure.Persistence;
 using Order.Infrastructure.Persistence.Repositories;
-using CommerceHub.Contracts.Variants.V1;
+using CommerceHub.Merchandise.Variants.V1;
 
 namespace Order.Infrastructure;
 

@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package commercehub.variants.v1;
 
-option csharp_namespace = "CommerceHub.Contracts.Variants.V1";
+option csharp_namespace = "CommerceHub.Merchandise.Variants.V1";
 
 // Read-only catalog lookup used by checkout to snapshot product name and price onto order lines.
 // Served by Merchandise.Service, consumed by Order.Service.

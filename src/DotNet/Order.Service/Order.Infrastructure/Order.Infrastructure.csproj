@@ -4,14 +4,13 @@
     <ProjectReference Include="..\Order.Domain\Order.Domain.csproj" />
     <ProjectReference Include="..\Order.Application\Order.Application.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Contracts\Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Google.Protobuf" Version="3.31.1" />
     <PackageReference Include="Grpc.Net.ClientFactory" Version="2.71.0" />
     <PackageReference Include="Grpc.Tools" Version="2.72.0" PrivateAssets="all" />
-    <Protobuf Include="..\..\Contracts\Protos\variant_lookup.proto" GrpcServices="Client" />
+    <Protobuf Include="../../Merchandise.Service/Merchandise.API/Protos/variant_lookup.proto" GrpcServices="Client" />
   </ItemGroup>
 
   <ItemGroup>

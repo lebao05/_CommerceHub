@@ -49,6 +49,17 @@ bool Authorized(HttpContext context, string setting)
 }
 
 app.MapGet("/health", () => Results.Ok());
+app.MapGet("/api/promotions/available", async (HttpContext ctx, PromotionStore store, CancellationToken token) =>
+{
+    if (ctx.User.Identity?.IsAuthenticated != true) return Results.Unauthorized();
+    var now = DateTime.UtcNow;
+    var offers = (await store.ListAsync(token))
+        .Where(rule => rule.Active && rule.Type == "coupon" && rule.StartAt <= now && rule.EndAt > now)
+        .Select(rule => new AvailablePromotion(rule.Id, rule.Name, rule.Code!, rule.DiscountType,
+            rule.DiscountValue, rule.MinimumOrderAmount, rule.MaximumDiscountAmount,
+            rule.StartAt, rule.EndAt, rule.CategoryIds, rule.ProductIds ?? []));
+    return Results.Ok(offers);
+});
 app.MapGet("/api/promotions", async (HttpContext ctx, PromotionStore store, CancellationToken token) =>
     Authorized(ctx, "PromotionKeys:Admin") ? Results.Ok(await store.ListAsync(token)) : Results.Unauthorized());
 app.MapPost("/api/promotions", async (PromotionRule body, HttpContext ctx, PromotionStore store, CancellationToken token) =>
@@ -80,3 +91,7 @@ app.MapPut("/api/promotions/{id:guid}/active", async (Guid id, bool active, Http
     return await store.SetActiveAsync(id, active, token) ? Results.NoContent() : Results.NotFound();
 });
 app.Run();
+
+record AvailablePromotion(Guid Id, string Name, string Code, string DiscountType,
+    decimal DiscountValue, decimal? MinimumOrderAmount, decimal? MaximumDiscountAmount,
+    DateTime StartAt, DateTime EndAt, Guid[] CategoryIds, Guid[] ProductIds);

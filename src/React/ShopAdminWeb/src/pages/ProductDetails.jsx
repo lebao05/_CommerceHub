@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useCatalog } from '../store/catalog.jsx';
 import Badge from '../components/Badge.jsx';
 import ProductOperations from '../components/ProductOperations.jsx';
+const RichTextEditor = lazy(() => import('../components/RichTextEditor.jsx'));
 
 export default function ProductDetails() {
   const { id } = useParams();
@@ -216,7 +217,13 @@ export default function ProductDetails() {
               {brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
             </select>
           </label>
-          <label className="field">Description<textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
+          <Suspense fallback={<div className="field-hint">Loading rich-text editor…</div>}>
+            <RichTextEditor
+              value={form.description}
+              onChange={(description) => setForm((current) => ({ ...current, description }))}
+              disabled={isSaving}
+            />
+          </Suspense>
         </div>
         <button className="btn primary" onClick={saveProduct} disabled={isSaving || isLoading || !form.categoryIds.length}>
           {isSaving ? 'Saving…' : 'Save Product'}
