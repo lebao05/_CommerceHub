@@ -36,6 +36,7 @@ $oldEventBus = $env:ConnectionStrings__EventBus
 $oldIdentity = $env:ConnectionStrings__IdentityDb
 $oldPromotionInit = $env:InitializeDatabase
 $oldOrder = $env:ConnectionStrings__OrderDb
+$oldCustomer = $env:ConnectionStrings__CustomerDb
 try {
     & docker start postgres-db redis rabbitmq
     if ($LASTEXITCODE -ne 0) { throw 'Could not start the local Docker containers.' }
@@ -50,8 +51,18 @@ try {
         $orderSettings = Get-Content 'src/DotNet/Order.Service/Order.API/appsettings.json' -Raw | ConvertFrom-Json
         $env:ConnectionStrings__OrderDb = $orderSettings.ConnectionStrings.OrderDb
     }
+    if (-not $env:ConnectionStrings__CustomerDb) {
+        $customerSettings = Get-Content 'src/DotNet/Customer.Service/Customer.API/appsettings.json' -Raw | ConvertFrom-Json
+        $env:ConnectionStrings__CustomerDb = $customerSettings.ConnectionStrings.CustomerDb
+    }
     if ($Initialize) {
         $env:InitializeDatabase = 'true'
+        $customerDatabaseExists = & docker exec postgres-db psql -U admin -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='customerdb'"
+        if ($LASTEXITCODE -ne 0) { throw 'Could not check for the Customer database.' }
+        if (-not ($customerDatabaseExists -join '').Trim()) {
+            & docker exec postgres-db psql -U admin -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE customerdb'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the Customer database.' }
+        }
         & dotnet ef database update --project src/DotNet/Merchandise.Service/Merchandise.Infrastructure --startup-project src/DotNet/Merchandise.Service/Merchandise.API --context MerchandiseDbContext | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Merchandise migration failed.' }
         & dotnet ef database update --project src/DotNet/Order.Service/Order.Infrastructure --startup-project src/DotNet/Order.Service/Order.Infrastructure --context OrderDbContext | Out-Null
@@ -62,6 +73,7 @@ try {
         @{ Name='merchandise'; Project='src/DotNet/Merchandise.Service/Merchandise.API/Merchandise.API.csproj'; Port=5209 },
         @{ Name='promotion'; Project='src/DotNet/Promotion.Service/Promotion.API/Promotion.API.csproj'; Port=5210 },
         @{ Name='content'; Project='src/DotNet/Content.Service/Content.API/Content.API.csproj'; Port=5213 },
+        @{ Name='customer'; Project='src/DotNet/Customer.Service/Customer.API/Customer.API.csproj'; Port=5215 },
         @{ Name='cart'; Project='src/DotNet/Cart.Service/Cart.API/Cart.API.csproj'; Port=5212 },
         @{ Name='order'; Project='src/DotNet/Order.Service/Order.API/Order.API.csproj'; Port=5141 },
         @{ Name='gateway'; Project='src/DotNet/ApiGateway/ApiGateway/ApiGateway.csproj'; Port=5108 }
@@ -99,5 +111,6 @@ try {
     $env:ConnectionStrings__EventBus = $oldEventBus
     $env:ConnectionStrings__IdentityDb = $oldIdentity
     $env:ConnectionStrings__OrderDb = $oldOrder
+    $env:ConnectionStrings__CustomerDb = $oldCustomer
     $env:InitializeDatabase = $oldPromotionInit
 }

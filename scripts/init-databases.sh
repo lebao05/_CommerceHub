@@ -18,9 +18,11 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-E
     SELECT 'CREATE DATABASE orderingdb' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'orderingdb')\gexec
     SELECT 'CREATE DATABASE promotiondb' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'promotiondb')\gexec
     SELECT 'CREATE DATABASE contentdb' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'contentdb')\gexec
+    SELECT 'CREATE DATABASE customerdb' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'customerdb')\gexec
     GRANT ALL PRIVILEGES ON DATABASE orderingdb TO $POSTGRES_USER;
     GRANT ALL PRIVILEGES ON DATABASE promotiondb TO $POSTGRES_USER;
     GRANT ALL PRIVILEGES ON DATABASE contentdb TO $POSTGRES_USER;
+    GRANT ALL PRIVILEGES ON DATABASE customerdb TO $POSTGRES_USER;
     
     -- Payment Service Database
     CREATE DATABASE "PaymentDb";

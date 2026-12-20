@@ -2,6 +2,9 @@
   <Folder Name="/src/DotNet/Content.Service/">
     <Project Path="src/DotNet/Content.Service/Content.API/Content.API.csproj" />
   </Folder>
+  <Folder Name="/src/DotNet/Customer.Service/">
+    <Project Path="src/DotNet/Customer.Service/Customer.API/Customer.API.csproj" />
+  </Folder>
   <Folder Name="/src/DotNet/BuildingBlocks/">
     <Project Path="src/DotNet/BuildingBlocks/BuildingBlocks.Core/BuildingBlocks.Core.csproj" />
     <Project Path="src/DotNet/BuildingBlocks/BuildingBlocks.Infrastructure/BuildingBlocks.Infrastructure.csproj" />
