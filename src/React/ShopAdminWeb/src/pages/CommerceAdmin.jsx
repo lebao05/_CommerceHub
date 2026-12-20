@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { request } from '../services/catalog.service';
 import { useCatalog } from '../store/catalog.jsx';
 const money = v => new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'}).format(v);
@@ -32,8 +33,20 @@ export function Orders() {
 }
 export function Dashboard() {
   const orders=useRows('/admin/orders'), products=useRows('/products');
-  return <><div className="card"><p>COMMERCEHUB / OVERVIEW</p><h1>Your store, at a glance.</h1><p>Latest 500 orders</p>{orders.error&&<p role="alert">{orders.error}</p>}{products.error&&<p role="alert">{products.error}</p>}</div>
-    <div className="grid three"><div className="card"><h3>Orders</h3><h1>{orders.rows.length}</h1></div><div className="card"><h3>Catalog products</h3><h1>{products.rows.length}</h1></div><div className="card"><h3>Confirmed order value</h3><h1>{money(orders.rows.filter(o=>['Confirmed','PartiallyShipped','Shipped','Delivered','Completed'].includes(o.status)).reduce((n,o)=>n+o.grandTotal,0))}</h1></div></div></>;
+  const confirmedValue=orders.rows.filter(o=>['Confirmed','PartiallyShipped','Shipped','Delivered','Completed'].includes(o.status)).reduce((n,o)=>n+o.grandTotal,0);
+  const hasError=!!(orders.error||products.error), isLoading=orders.loading||products.loading;
+  return <div className="admin-dashboard">
+    <section className="dashboard-intro"><div><span className="dashboard-kicker">STORE OVERVIEW</span><h1>Your store, at a glance.</h1><p>Here’s what’s happening across your CommerceHub store.</p></div>
+      <div className={'dashboard-live '+(hasError?'is-offline':'')}><span/>{hasError?'Data unavailable':isLoading?'Connecting to services':'Connected to services'}</div></section>
+    {(orders.error||products.error)&&<div className="admin-alert" role="alert">{orders.error||products.error}</div>}
+    <div className="grid metrics admin-metrics">
+      <article className="card admin-stat"><div className="admin-stat-icon orders-icon">O</div><div><span className="admin-stat-label">Orders</span><strong className="admin-stat-value">{orders.loading?'—':orders.rows.length}</strong><span className="admin-stat-note">Latest 500 orders</span></div></article>
+      <article className="card admin-stat"><div className="admin-stat-icon products-icon">P</div><div><span className="admin-stat-label">Catalog products</span><strong className="admin-stat-value">{products.loading?'—':products.rows.length}</strong><span className="admin-stat-note">Across all categories</span></div></article>
+      <article className="card admin-stat"><div className="admin-stat-icon revenue-icon">₫</div><div><span className="admin-stat-label">Confirmed order value</span><strong className="admin-stat-value">{money(confirmedValue)}</strong><span className="admin-stat-note">Confirmed and fulfilled orders</span></div></article>
+    </div>
+    <section className="dashboard-next card"><div><span className="dashboard-kicker">NEXT UP</span><h2>Keep your store moving.</h2><p>Manage products, review orders, or prepare your next promotion.</p></div>
+      <div className="dashboard-shortcuts"><Link to="/products">Manage products <span>↗</span></Link><Link to="/orders">Review orders <span>↗</span></Link><Link to="/promotions">Create promotion <span>↗</span></Link></div></section>
+  </div>;
 }
 const freshCampaign=()=>({kind:'banner',title:'',description:'',imageUrl:'',linkUrl:'/products',linkLabel:'Shop now',
   startsAt:new Date().toISOString().slice(0,16),endsAt:new Date(Date.now()+7*86400000).toISOString().slice(0,16),enabled:false,sortOrder:0});
