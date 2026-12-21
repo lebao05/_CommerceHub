@@ -15,12 +15,63 @@ public class ProductRepository : RepositoryBase<MerchandiseDbContext, Product>, 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
         DbContext.SaveChangesAsync(cancellationToken);
 
+    public void AddStockItems(IEnumerable<ProductVariant> variants)
+    {
+        var created = variants.ToArray();
+        DbContext.ProductVariants.AddRange(created);
+        DbContext.StockItems.AddRange(created.Select(variant => StockItem.Create(variant.Id)));
+    }
+
+    public void TrackNewOption(ProductOption option) => DbContext.ProductOptions.Add(option);
+    public void TrackNewOptionValue(ProductOptionValue value) => DbContext.ProductOptionValues.Add(value);
+
+    public Task<StockItem?> GetStockForUpdateAsync(Guid variantId, CancellationToken cancellationToken = default) =>
+        DbContext.StockItems.FromSqlInterpolated($"SELECT * FROM stock_items WHERE variant_id = {variantId} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<VariantSnapshotRow>> GetVariantSnapshotsAsync(
+        IReadOnlyCollection<Guid> variantIds,
+        CancellationToken cancellationToken = default)
+    {
+        return await BuildVariantSnapshotsQuery(DbContext, variantIds)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+
+    internal static IQueryable<VariantSnapshotRow> BuildVariantSnapshotsQuery(
+        MerchandiseDbContext db, IReadOnlyCollection<Guid> variantIds)
+    {
+        return from variant in db.ProductVariants
+                      join product in db.Products on variant.ProductId equals product.Id
+                      where variantIds.Contains(variant.Id) &&
+                            (product.Status == Domain.Enums.ProductStatus.Submitted || product.Status == Domain.Enums.ProductStatus.Active) &&
+                            variant.Options.Count == product.Options.Count &&
+                            product.Options.All(option => option.Values.Any(value =>
+                                variant.Options.Any(link => link.OptionValueId == value.Id)))
+                      select new VariantSnapshotRow(
+                          variant.Id,
+                          product.Id,
+                          product.Name,
+                          variant.Price,
+                          variant.IsActive,
+                          product.CategoryLinks.Select(link => link.CategoryId).ToArray(),
+                          db.StockItems.Where(stock => stock.VariantId == variant.Id)
+                              .Select(stock => (decimal?)(stock.OnHand - stock.Reserved)).FirstOrDefault() ?? 0m,
+                          (from option in product.Options
+                           from value in option.Values
+                           where variant.Options.Any(link => link.OptionValueId == value.Id)
+                           orderby option.Name
+                           select new VariantOptionRow(option.Name, value.Value)).ToArray());
+    }
+
     public async Task<IReadOnlyList<Product>> GetAllWithOptionsAsync(
         CancellationToken cancellationToken = default)
     {
         return await DbContext.Products
+            .AsSplitQuery()
             .Include(product => product.Options)
                 .ThenInclude(option => option.Values)
+            .Include(product => product.Variants).ThenInclude(variant => variant.Options)
             .Include(product => product.CategoryLinks)
             .Include(product => product.Media)
             .OrderBy(product => product.Name)
@@ -30,8 +81,10 @@ public class ProductRepository : RepositoryBase<MerchandiseDbContext, Product>, 
     public async Task<Product?> GetByIdWithOptionsAsync(Guid productId, CancellationToken cancellationToken = default)
     {
         return await DbContext.Products
+            .AsSplitQuery()
             .Include(product => product.Options)
                 .ThenInclude(option => option.Values)
+            .Include(product => product.Variants).ThenInclude(variant => variant.Options)
             .Include(product => product.CategoryLinks)
             .Include(product => product.Media)
             .SingleOrDefaultAsync(product => product.Id == productId, cancellationToken);
@@ -70,8 +123,10 @@ public class ProductRepository : RepositoryBase<MerchandiseDbContext, Product>, 
         }
 
         await DbContext.Products
+            .AsSplitQuery()
             .Include(item => item.Options)
                 .ThenInclude(option => option.Values)
+            .Include(item => item.Variants).ThenInclude(variant => variant.Options)
             .Include(item => item.CategoryLinks)
             .SingleAsync(item => item.Id == productId, cancellationToken);
 

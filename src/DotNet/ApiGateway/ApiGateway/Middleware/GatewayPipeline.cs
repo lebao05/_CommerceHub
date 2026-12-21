@@ -86,7 +86,7 @@ public static class GatewayPipeline
 
                 if (!string.IsNullOrEmpty(token) && currentUrl.StartsWith(apiPath))
                 {
-                    ctx.Request.Headers.Add("Authorization", "Bearer " + token);
+                    ctx.Request.Headers.Authorization = "Bearer " + token;
                 }
             }
 

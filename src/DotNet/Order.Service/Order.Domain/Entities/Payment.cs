@@ -32,6 +32,9 @@ public class Payment : DomainEventEntityBase
         string currency,
         string? idempotencyKey = null)
     {
+        if (!Enum.IsDefined(provider))
+            throw new ArgumentOutOfRangeException(nameof(provider), "Unsupported payment provider.");
+
         var payment = new Payment
         {
             OrderId = orderId,

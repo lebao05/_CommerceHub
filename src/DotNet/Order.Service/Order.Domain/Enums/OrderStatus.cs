@@ -7,11 +7,15 @@ namespace Order.Domain.Enums;
 public enum OrderStatus
 {
     Pending = 0,
-    Confirmed = 1,
-    PartiallyShipped = 2,
-    Shipped = 3,
-    Delivered = 4,
-    Completed = 5,
-    Failed = 6,
-    Cancelled = 7
+    Submitted = 1,
+    AwaitingValidation = 2,
+    StockConfirmed = 3,
+    Confirmed = 4,
+    PartiallyShipped = 5,
+    Shipped = 6,
+    Delivered = 7,
+    Completed = 8,
+    Failed = 9,
+    Cancelled = 10,
+    AwaitingPayment = 11
 }

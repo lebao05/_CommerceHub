@@ -1,0 +1,48 @@
+.ch-container{max-width:1380px;margin:auto;padding:64px 5vw;color:#202020;background:#fff}.ch-container h1{font-size:clamp(36px,5vw,70px);line-height:1.05;letter-spacing:-.05em;margin:12px 0 36px}.ch-container h2{font-size:32px;letter-spacing:-.03em}.ch-eyebrow{font:700 12px monospace;letter-spacing:.1em}.ch-hero{display:grid;grid-template-columns:1fr 1fr;min-height:650px;background:#242424;color:white}.ch-hero>div:first-child{padding:100px 5vw;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end}.ch-hero h1{white-space:pre-line;font-size:clamp(50px,6vw,94px);line-height:1;letter-spacing:-.06em;margin:25px 0}.ch-hero p{max-width:500px;margin-bottom:28px}.ch-hero-image{background:#d6d6d4;display:grid;place-items:center;overflow:hidden}.ch-hero-image img{width:100%;height:100%;object-fit:cover}.ch-wordmark{font-size:clamp(55px,7vw,120px);line-height:.88;font-weight:900;letter-spacing:-.06em;color:#202020}.ch-button{display:inline-block;background:#202020;color:#fff!important;padding:17px 26px;text-decoration:none;border:1px solid #202020;font-weight:700;cursor:pointer;border-radius:2px}.ch-button.light{background:white;color:#202020!important}.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}.ch-product{color:#202020;text-decoration:none}.ch-product h3{margin:18px 0 8px}.ch-image{background:#ececea;aspect-ratio:4/5;display:grid;place-items:center;color:#999;font-weight:800}.ch-image img{width:100%;height:100%;object-fit:cover}.ch-detail{display:grid;grid-template-columns:1fr 1fr;gap:60px}.ch-container label{display:block;font-size:14px;margin:20px 0}.ch-container input,.ch-container select{display:block;border:1px solid #aaa;background:white;color:#202020;padding:14px;margin-top:8px;width:100%;max-width:550px;box-sizing:border-box;border-radius:0}.ch-line{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 0;border-bottom:1px solid #ddd;color:#202020;text-decoration:none}.ch-summary{padding:32px 0;text-align:right}.ch-form{max-width:650px}.ch-error{padding:18px;background:#fff0ed;border-left:3px solid #8a2525}.ch-overlay{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:1000;padding:20px}.ch-popup{position:relative;background:white;color:#202020;padding:40px;max-width:520px;max-height:85vh;overflow:auto}.ch-popup img{width:100%;max-height:280px;object-fit:cover}.ch-close{position:absolute;right:12px;top:10px;font-size:28px;background:white;border:0;cursor:pointer}.ch-container button:disabled{opacity:.5;cursor:wait}.ch-nav{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:25px 4vw;background:#fff;color:#202020;border-bottom:1px solid #ddd}.ch-nav a{color:inherit;text-decoration:none;font-weight:600}.ch-nav nav{display:flex;gap:24px;align-items:center}.ch-top{background:#222;color:white;text-align:center;padding:12px;font-size:12px}.ch-footer{padding:50px 5vw;background:#222;color:#fff;display:flex;justify-content:space-between}.ch-footer a{color:white}@media(max-width:800px){.ch-grid{grid-template-columns:repeat(2,1fr)}.ch-hero,.ch-detail{grid-template-columns:1fr}.ch-hero-image{min-height:320px}.ch-hero>div:first-child{padding:60px 6vw}.ch-nav{flex-wrap:wrap}.ch-nav nav{gap:14px;font-size:13px}.ch-line{flex-wrap:wrap}.ch-container{padding:36px 5vw}} 
+
+.ch-hero-image{position:relative;min-height:0;overflow:hidden}
+.ch-hero-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%}
+@media(max-width:800px){.ch-hero-image{min-height:390px}}
+
+.ch-masthead{background:#f4f4f2;color:#202020;font-weight:900;font-size:clamp(20px,2vw,30px);letter-spacing:-.055em;padding:24px 4vw}
+.ch-banner-controls{display:flex;align-items:center;gap:14px;margin-top:24px;font-size:13px}
+.ch-banner-controls button{border:1px solid #777;background:transparent;color:inherit;padding:8px 12px;cursor:pointer}
+
+.ch-reviews{margin:42px 0 64px;background:#fff;padding:30px;border:1px solid #e4e3df;color:#202020;scroll-margin-top:110px}
+.ch-reviews-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:20px}
+.ch-reviews-heading h2{font-size:26px;letter-spacing:-.035em;margin:8px 0 0;text-transform:capitalize}
+.ch-reviews-write{border:1px solid #202020;background:#202020;color:#fff;padding:12px 18px;font:inherit;font-weight:650;cursor:pointer}
+.ch-reviews-write:disabled{opacity:.55;cursor:not-allowed}
+.ch-reviews-summary{display:grid;grid-template-columns:180px 1fr;gap:24px;align-items:center;padding:24px;background:#fffaf7;border:1px solid #f0e4dd}
+.ch-reviews-score{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:8px}
+.ch-reviews-score strong{font-size:42px;line-height:1;color:#ed4b2e;font-weight:500}
+.ch-reviews-score>span{font-size:15px;color:#555}.ch-reviews-score div{grid-column:1/-1;color:#d5d5d2;font-size:24px;letter-spacing:1px;margin-top:5px}
+.ch-reviews-score div .is-filled,.ch-review-stars .is-filled{color:#ed4b2e}.ch-reviews-score small{grid-column:1/-1;color:#777;margin-top:5px}
+.ch-reviews-filters{display:flex;gap:9px;flex-wrap:wrap;align-content:center}
+.ch-reviews-filters button{background:#fff;border:1px solid #e3e2df;padding:9px 13px;color:#242424;font:inherit;cursor:pointer}
+.ch-reviews-filters button.is-active{border-color:#ed4b2e;color:#ed4b2e}
+.ch-review-list{padding:0 20px}.ch-review-card{display:flex;gap:14px;padding:24px 0;border-bottom:1px solid #e6e5e2}
+.ch-review-avatar{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid #e4e3df;border-radius:50%;color:#777;background:#f8f8f6}
+.ch-review-body{min-width:0;flex:1}.ch-review-author{display:flex;align-items:center;gap:10px;font-weight:650}.ch-review-author span{color:#777;font-size:12px;font-weight:500}
+.ch-review-stars{font-size:19px;letter-spacing:1px;color:#d5d5d2;line-height:1.4}.ch-review-date{font-size:12px;color:#777;margin:2px 0 13px}
+.ch-review-content{font-size:14px;line-height:1.65;margin:0;white-space:pre-wrap}.ch-review-media{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.ch-review-actions{display:flex;gap:14px;margin-top:12px}.ch-review-actions button{border:0;background:none;padding:0;color:#555;text-decoration:underline;font:inherit;font-size:12px;cursor:pointer}
+.ch-review-more{display:block;margin:20px auto 0;padding:11px 20px;border:1px solid #202020;background:#fff;color:#202020;font:inherit;cursor:pointer}
+.ch-review-media img,.ch-review-media video{width:96px;height:96px;object-fit:cover;background:#f1f1ef;border:1px solid #e5e4e0}
+.ch-review-media video{width:210px}.ch-review-empty,.ch-review-notice{padding:24px 20px;color:#666}.ch-review-notice{margin:0}
+.ch-review-form{margin:18px 0;padding:22px;background:#f8f8f6;border:1px solid #e5e4e0}.ch-review-form-title{display:flex;justify-content:space-between;align-items:center}
+.ch-review-form-title h3{font-size:18px;margin:0 0 12px}.ch-review-form-title button{font-size:24px;background:none;border:0;cursor:pointer}
+.ch-review-form label{display:block;margin:14px 0;font-size:14px;font-weight:600}.ch-review-form select,.ch-review-form textarea,.ch-review-form input[type=file]{display:block;width:100%;max-width:620px;margin-top:7px;padding:11px;border:1px solid #c9c8c3;background:#fff;font:inherit;box-sizing:border-box}
+.ch-review-form textarea{min-height:115px;resize:vertical}.ch-review-form small{display:block;color:#777;margin-top:6px;font-weight:400}
+.ch-review-star-picker{margin-left:12px}.ch-review-star-picker button{border:0;background:none;color:#ed4b2e;font-size:25px;cursor:pointer;padding:0 3px}
+@media(max-width:700px){.ch-reviews{padding:18px;margin:28px 0}.ch-reviews-heading{align-items:start;flex-direction:column}.ch-reviews-summary{grid-template-columns:1fr}.ch-review-list{padding:0}.ch-review-card{gap:10px}}
+
+:root,[data-theme='dark']{
+  --color-primary:#202122;--color-primary-light:#383939;--color-accent-cool:#202122;
+  --color-accent-warm:#202122;--color-background:#f4f4f2;--color-text-primary:#202122;
+  --color-text-secondary:#616161;--color-border:#dededb;
+}
+.ch-hero h1,.ch-hero p,.ch-hero .ch-eyebrow{color:#fff}
+.ch-nav button{background:transparent;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.ch-container h1,.ch-container h2,.ch-container h3,.ch-popup h2{color:#202020}
+.ch-nav a:hover,.ch-nav button:hover{text-decoration:underline}

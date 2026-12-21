@@ -8,5 +8,6 @@ public sealed record UpdateProductOptionValueCommand(
     Guid ProductId,
     Guid OptionId,
     Guid ValueId,
-    string Value
+    string Value,
+    decimal? Price
 ) : IRequest<Result>, ITxRequest;

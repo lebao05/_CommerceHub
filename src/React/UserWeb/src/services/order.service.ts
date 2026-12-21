@@ -1,5 +1,5 @@
 import { apiService } from './api.service';
-import { ApiResponse, PaginatedResponse, Order, ShippingMethod, ShippingAddress } from '../types';
+import { ApiResponse, PaginatedResponse, Order, ShippingMethod } from '../types';
 
 export const orderService = {
   // Get user's orders

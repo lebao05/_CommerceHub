@@ -58,7 +58,7 @@ public sealed class GetProductsQueryHandler
                     option.Name,
                     option.Values
                         .OrderBy(value => value.Created)
-                        .Select(value => new ProductOptionValueDto(value.Id, value.Value))
+                        .Select(value => new ProductOptionValueDto(value.Id, value.Value, value.Price))
                         .ToList()))
                 .ToList(),
             product.Media
@@ -71,6 +71,9 @@ public sealed class GetProductsQueryHandler
                     media.ContentType,
                     media.SizeBytes,
                     media.DisplayOrder))
-                .ToList());
+                .ToList(),
+            product.Variants.OrderBy(variant => variant.DisplayOrder)
+                .Select(variant => new ProductVariantDto(variant.Id, variant.Price, variant.IsActive,
+                    variant.Options.Select(link => link.OptionValueId).ToArray())).ToArray());
     }
 }

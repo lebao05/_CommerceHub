@@ -365,7 +365,6 @@
 2. System filters orders older than 2 days
 3. System checks if review already requested
 4. System publishes ReviewReminderRequested event
-5. Notification Service sends review request email
 6. System marks review requested
 7. System schedules follow-up (after 7 days)
 

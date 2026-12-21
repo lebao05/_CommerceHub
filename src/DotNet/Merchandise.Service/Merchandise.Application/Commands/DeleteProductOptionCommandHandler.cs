@@ -19,7 +19,7 @@ public sealed class DeleteProductOptionCommandHandler
         DeleteProductOptionCommand request,
         CancellationToken cancellationToken)
     {
-        var product = await _productRepository.GetByIdWithOptionsAsync(
+        var product = await _productRepository.GetByIdWithOptionsForUpdateAsync(
             request.ProductId,
             cancellationToken);
 

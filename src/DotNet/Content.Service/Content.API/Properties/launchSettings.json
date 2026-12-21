@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "Content.API": {
+      "commandName": "Project", "launchBrowser": false,
+      "applicationUrl": "http://localhost:5213",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}

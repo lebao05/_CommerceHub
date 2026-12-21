@@ -24,6 +24,10 @@ public class ProductOptionValueConfiguration : IEntityTypeConfiguration<ProductO
             .HasMaxLength(100)
             .IsRequired();
 
+        builder.Property(pov => pov.Price)
+            .HasPrecision(18, 2)
+            .IsRequired(false);
+
         builder.Property(pov => pov.Created)
             .HasDefaultValueSql(Consts.DateAlgorithm)
             .IsRequired();

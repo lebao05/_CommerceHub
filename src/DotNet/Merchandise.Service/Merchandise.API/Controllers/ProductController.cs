@@ -141,6 +141,22 @@ public sealed class ProductController : ApiController
         return result.IsSuccess ? NoContent() : HandleFailure(result);
     }
 
+    [HttpPost("{id:guid}/submit")]
+    [Authorize(Policy = "catalog-write")]
+    public async Task<IActionResult> Submit(Guid id, SubmitProductRequest request, CancellationToken token)
+    {
+        var result = await _sender.Send(new SubmitProductCommand(id, request.Price), token);
+        return result.IsSuccess ? NoContent() : HandleFailure(result);
+    }
+
+    [HttpPut("{id:guid}/variants/{variantId:guid}/stock")]
+    [Authorize(Policy = "catalog-write")]
+    public async Task<IActionResult> UpdateStock(Guid id, Guid variantId, UpdateVariantStockRequest request, CancellationToken token)
+    {
+        var result = await _sender.Send(new UpdateVariantStockCommand(id, variantId, request.OnHand), token);
+        return result.IsSuccess ? NoContent() : HandleFailure(result);
+    }
+
     private async Task<IActionResult> UploadMedia(
         Guid productId,
         IFormFile file,

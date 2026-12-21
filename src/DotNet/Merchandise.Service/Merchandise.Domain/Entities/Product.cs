@@ -91,10 +91,94 @@ public class Product : EntityRootBase
         }
     }
 
-    public void SetStatus(ProductStatus status)
+    public bool RequiresGeneratedVariants => Status is ProductStatus.Submitted or ProductStatus.Active or ProductStatus.Inactive;
+
+    public IReadOnlyList<ProductVariant> Submit(decimal price)
     {
-        Status = status;
+        if (Status != ProductStatus.Draft || price <= 0)
+            throw new InvalidOperationException("Only a draft with a positive price can be submitted.");
+        if (_options.SelectMany(option => option.Values).Any(value => !value.Price.HasValue))
+            throw new InvalidOperationException("Every option value requires a price before submission.");
+        var created = GenerateVariants(price);
+        Status = ProductStatus.Submitted;
         Updated = DateTime.UtcNow;
+        return created;
+    }
+
+    public IReadOnlyList<ProductVariant> GenerateMissingVariants(decimal price)
+    {
+        if (!RequiresGeneratedVariants) throw new InvalidOperationException("The product has not been submitted.");
+        return GenerateVariants(price);
+    }
+
+    private IReadOnlyList<ProductVariant> GenerateVariants(decimal price)
+    {
+        var needsFallbackPrice = _options.Count == 0 ||
+            _options.SelectMany(option => option.Values).Any(value => !value.Price.HasValue);
+        if ((needsFallbackPrice && price <= 0) || _options.Any(option => option.Values.Count == 0))
+            throw new InvalidOperationException("Price must be positive and every option must have a value.");
+        long count = 1;
+        foreach (var option in _options)
+        {
+            if (count > int.MaxValue / option.Values.Count)
+                throw new InvalidOperationException("The variant combination count exceeds the supported collection size.");
+            count *= option.Values.Count;
+        }
+
+        var optionValues = _options.Select(o => o.Values.Select(v => v.Id).ToArray()).ToArray();
+        var knownValues = optionValues.SelectMany(values => values).ToHashSet();
+        var optionValuePrices = _options.SelectMany(option => option.Values)
+            .ToDictionary(value => value.Id, value => value.Price);
+        var existing = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var variant in _variants)
+        {
+            var ids = variant.Options.Select(link => link.OptionValueId).ToHashSet();
+            if (ids.Count != _options.Count || ids.Any(id => !knownValues.Contains(id)) ||
+                optionValues.Any(values => values.Count(ids.Contains) != 1) || !existing.Add(Key(ids)))
+                throw new InvalidOperationException("Existing variants must have exactly one value for every option.");
+        }
+
+        var created = new List<ProductVariant>();
+        void Visit(int index, List<Guid> values)
+        {
+            if (index < optionValues.Length)
+            {
+                foreach (var id in optionValues[index])
+                {
+                    values.Add(id);
+                    Visit(index + 1, values);
+                    values.RemoveAt(values.Count - 1);
+                }
+                return;
+            }
+            if (!existing.Add(Key(values))) return;
+            var selectedPrices = values.Select(id => optionValuePrices[id]).ToArray();
+            var variantPrice = selectedPrices.Length == 0
+                ? price
+                : selectedPrices.All(value => value.HasValue)
+                    ? selectedPrices.Min(value => value!.Value)
+                    : price;
+            var variant = AddVariant(variantPrice, displayOrder: _variants.Count);
+            foreach (var id in values) variant.AddOption(id);
+            created.Add(variant);
+        }
+        foreach (var variant in _variants)
+        {
+            var selectedPrices = variant.Options.Select(link => optionValuePrices[link.OptionValueId]).ToArray();
+            if (selectedPrices.Length > 0 && selectedPrices.All(value => value.HasValue))
+                variant.UpdatePrice(selectedPrices.Min(value => value!.Value), variant.CompareAtPrice);
+        }
+        Visit(0, new List<Guid>());
+        return created;
+    }
+
+    private static string Key(IEnumerable<Guid> values) => string.Join(",", values.OrderBy(id => id));
+
+    public bool HasCompleteVariant(ProductVariant variant)
+    {
+        var ids = variant.Options.Select(link => link.OptionValueId).ToHashSet();
+        return variant.Options.Count == ids.Count && ids.Count == _options.Count &&
+            _options.All(option => option.Values.Count(value => ids.Contains(value.Id)) == 1);
     }
 
     public void SetFeatured(bool isFeatured)
@@ -128,7 +212,7 @@ public class Product : EntityRootBase
         }
     }
 
-    public ProductVariant AddVariant(
+    private ProductVariant AddVariant(
         decimal price,
         decimal? compareAtPrice = null,
         bool isActive = true,
@@ -169,13 +253,4 @@ public class Product : EntityRootBase
         return media;
     }
 
-    public void RemoveVariant(Guid variantId)
-    {
-        var variant = _variants.FirstOrDefault(v => v.Id == variantId);
-        if (variant != null)
-        {
-            _variants.Remove(variant);
-            Updated = DateTime.UtcNow;
-        }
-    }
 }

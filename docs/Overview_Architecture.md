@@ -31,8 +31,6 @@ Status legend:
           |         |          |
        Catalog  Inventory  Review/Rating
                     |
-             Notification
-                    |
           Message Broker (RabbitMQ/Kafka)
                     |
           +---------+----------+
@@ -55,7 +53,6 @@ Communication is synchronous (REST/gRPC) for request/response calls through the 
 | 3 | **Merchandise.Service** | ✅ Scaffolded | Product catalog API; single host for Catalog, Inventory, and Review/Rating modules. Inventory and Review business APIs are not implemented yet. |
 | 4 | **Cart.Service** | 📐 Designed | Shopping cart, cart items, price snapshot, Redis-backed — use cases in `docs/use-cases/04-cart-service-usecases.md` |
 | 5 | **Identity.Service** | 📐 Designed | Registration, login, JWT/OAuth2/OIDC, refresh tokens, roles — fully designed in `docs/IDENTITY-AND-GATEWAY-DESIGN.md` (Duende IdentityServer) |
-| 6 | **Notification.Service** | 📐 Designed | Email/SMS/push on order/payment/shipment events — use cases in `docs/use-cases/09-notification-service-usecases.md` |
 | 7 | **Search.Service** | 📐 Designed | Full-text search via Elasticsearch/OpenSearch, indexed from ProductUpdated events — use cases in `docs/use-cases/03-search-service-usecases.md` |
 | 8 | **ApiGateway** (Ocelot) | 📐 Designed | Routing, JWT validation, rate limiting, correlation ID, circuit breaker — full design in `docs/IDENTITY-AND-GATEWAY-DESIGN.md` |
 | 9 | **BuildingBlocks** (shared libs) | 📐 Designed | EventBus abstraction (RabbitMQ/Kafka), shared domain primitives, logging — outlined in `docs/FOLDER-STRUCTURE-REFACTORING.md` |
@@ -127,7 +124,6 @@ Based on what's already scaffolded and the dependency chain in the checkout flow
 3. **Merchandise.Service** — Cart and Order both need product data to reference.
 4. **Cart.Service** — sits between Product and Order in the checkout flow.
 5. Finish wiring **Order.Service ↔ Merchandise.Service (Inventory module) ↔ Payment.Service** (the inventory module is not a separate host).
-6. **Notification.Service** — low risk, high demo value, plugs into events already being published.
 7. **Search.Service**, **Shipping.Service** — round out the MVP checklist in `docs/use-cases/00-USE-CASES-SUMMARY.md`; review functionality belongs to `Merchandise.Service`.
 8. Go services (**rate-limiter**, **caching-proxy**, **metrics-collector**) — valuable but not blocking; pick these up once the core .NET/Node flow works end-to-end.
 

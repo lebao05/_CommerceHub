@@ -1,13 +1,15 @@
 import { useEffect, useState, useRef, type ChangeEvent, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
-  User, Package, CreditCard, MapPin, Lock, Bell, ShieldCheck,
-  IdCard, LogOut, Camera, Check, Plus,
+  User, Package, CreditCard, MapPin, LogOut, Camera, Check, Plus,
 } from 'lucide-react';
 import MainLayout from '../layouts/MainLayout';
 import { useTranslation } from '../i18n/context';
 import type { en } from '../i18n/en';
 import { useAuth } from '../hooks/useAuth';
+import CustomerHubNav from '../components/CustomerHubNav';
+import { request } from '../services/commerce';
+import './Cart.css';
 
 type Translator = (key: keyof typeof en) => string;
 
@@ -47,11 +49,7 @@ interface Card {
   exp: string;
 }
 
-interface NotificationPrefs {
-  promo: boolean;
-  order: boolean;
-  newsletter: boolean;
-}
+interface NotificationPrefs { enabled: boolean }
 
 interface PrivacyPrefs {
   profileVisible: boolean;
@@ -68,36 +66,11 @@ const initialProfile: UserProfile = {
   avatar: null,
 };
 
-const initialAddresses: Address[] = [
-  {
-    id: 'a1',
-    label: 'Home',
-    recipient: 'Alex Johnson',
-    phone: '+84 901 234 567',
-    street: '12 Le Loi, District 1',
-    city: 'Ho Chi Minh City',
-    isDefault: true,
-  },
-  {
-    id: 'a2',
-    label: 'Office',
-    recipient: 'Alex Johnson',
-    phone: '+84 901 234 567',
-    street: '8 Tran Hung Dao, Hoan Kiem',
-    city: 'Hanoi',
-    isDefault: false,
-  },
-];
+const initialAddresses: Address[] = [];
 
-const initialCards: Card[] = [
-  { id: 'c1', brand: 'visa', last4: '4242', exp: '08/27' },
-];
+const initialCards: Card[] = [];
 
-const initialNotif: NotificationPrefs = {
-  promo: true,
-  order: true,
-  newsletter: false,
-};
+const initialNotif: NotificationPrefs = { enabled: true };
 
 const initialPrivacy: PrivacyPrefs = {
   profileVisible: true,
@@ -107,10 +80,20 @@ const initialPrivacy: PrivacyPrefs = {
 function MyAccountPage() {
   const { t } = useTranslation();
   const { user, isAuthenticated, isLoading, logout } = useAuth();
-  const [section, setSection] = useState<SectionKey>('profile');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const candidateSection = searchParams.get('section') as SectionKey | null;
+  const section: SectionKey = candidateSection && ['profile','banks','addresses','password','notifications','privacy','personal'].includes(candidateSection)
+    ? candidateSection : 'profile';
+  const setSection = (value: SectionKey) => setSearchParams(current => {
+    const next = new URLSearchParams(current);
+    if (value === 'profile') next.delete('section'); else next.set('section', value);
+    return next;
+  });
   const [profile, setProfile] = useState<UserProfile>(initialProfile);
   const [draft, setDraft] = useState<UserProfile>(initialProfile);
   const [savedFlash, setSavedFlash] = useState(false);
+  const [accountError, setAccountError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
   const [addresses, setAddresses] = useState<Address[]>(initialAddresses);
   const [cards] = useState<Card[]>(initialCards);
   const [notif, setNotif] = useState<NotificationPrefs>(initialNotif);
@@ -128,6 +111,26 @@ function MyAccountPage() {
     };
     setProfile(current => ({ ...current, ...accountProfile }));
     setDraft(current => ({ ...current, ...accountProfile }));
+    let active = true;
+    void Promise.all([
+      request<{ fullName: string; phone: string | null; gender: string | null; dateOfBirth: string | null }>('/customers/me'),
+      request<Array<{ id: string; label: string; recipientName: string; phone: string; street: string; city: string; isDefault: boolean }>>('/customers/me/addresses'),
+      request<{ notificationsEnabled: boolean }>('/customers/me/notification-settings'),
+    ]).then(([customer, savedAddresses, notifications]) => {
+      if (!active) return;
+      const next = { ...accountProfile, name: customer.fullName || accountProfile.name,
+        phone: customer.phone || '', gender: (customer.gender || 'other') as UserProfile['gender'],
+        dob: customer.dateOfBirth || '', avatar: null };
+      setProfile(next);
+      setDraft(next);
+      setAddresses(savedAddresses.map(address => ({ id: address.id, label: address.label,
+        recipient: address.recipientName, phone: address.phone, street: address.street,
+        city: address.city, isDefault: address.isDefault })));
+      setNotif({ enabled: notifications.notificationsEnabled });
+    }).catch(error => {
+      if (active) setAccountError(error instanceof Error ? error.message : 'Could not load account details.');
+    });
+    return () => { active = false; };
   }, [user]);
 
   // ── Profile handlers ─────────────────────────────────────────────
@@ -146,38 +149,66 @@ function MyAccountPage() {
     reader.readAsDataURL(file);
   };
 
-  const onSaveProfile = (e: FormEvent) => {
+  const onSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
-    setProfile(draft);
-    setSavedFlash(true);
-    window.setTimeout(() => setSavedFlash(false), 2000);
+    setAccountError('');
+    setIsSaving(true);
+    try {
+      const saved = await request<{ fullName: string; phone: string | null; gender: string | null; dateOfBirth: string | null }>('/customers/me', 'PUT', {
+        fullName: draft.name, phone: draft.phone, gender: draft.gender, dateOfBirth: draft.dob || null,
+      });
+      const next = { ...draft, name: saved.fullName, phone: saved.phone || '',
+        gender: (saved.gender || 'other') as UserProfile['gender'], dob: saved.dateOfBirth || '' };
+      setProfile(next);
+      setDraft(next);
+      setSavedFlash(true);
+      window.setTimeout(() => setSavedFlash(false), 2000);
+    } catch (error) {
+      setAccountError(error instanceof Error ? error.message : 'Could not save profile.');
+    } finally { setIsSaving(false); }
   };
 
-  const onSetDefaultAddress = (id: string) => {
-    setAddresses(prev =>
-      prev.map(a => ({ ...a, isDefault: a.id === id }))
-    );
+  const onSetDefaultAddress = async (id: string) => {
+    try {
+      await request(`/customers/me/addresses/${id}/default`, 'PUT');
+      setAddresses(prev => prev.map(a => ({ ...a, isDefault: a.id === id })));
+    } catch (error) { setAccountError(error instanceof Error ? error.message : 'Could not update address.'); }
   };
 
-  const onRemoveAddress = (id: string) => {
-    setAddresses(prev => prev.filter(a => a.id !== id));
+  const onRemoveAddress = async (id: string) => {
+    try {
+      await request(`/customers/me/addresses/${id}`, 'DELETE');
+      const saved = await request<Array<{ id: string; label: string; recipientName: string; phone: string; street: string; city: string; isDefault: boolean }>>('/customers/me/addresses');
+      setAddresses(saved.map(item => ({ id: item.id, label: item.label, recipient: item.recipientName,
+        phone: item.phone, street: item.street, city: item.city, isDefault: item.isDefault })));
+    } catch (error) { setAccountError(error instanceof Error ? error.message : 'Could not remove address.'); }
+  };
+
+  const onAddAddress = async (address: Omit<Address, 'id' | 'isDefault'>) => {
+    try {
+      setAccountError('');
+      await request('/customers/me/addresses', 'POST', { label: address.label, recipientName: address.recipient,
+        phone: address.phone, street: address.street, city: address.city, province: null, isDefault: addresses.length === 0 });
+      const saved = await request<Array<{ id: string; label: string; recipientName: string; phone: string; street: string; city: string; isDefault: boolean }>>('/customers/me/addresses');
+      setAddresses(saved.map(item => ({ id: item.id, label: item.label, recipient: item.recipientName,
+        phone: item.phone, street: item.street, city: item.city, isDefault: item.isDefault })));
+    } catch (error) {
+      setAccountError(error instanceof Error ? error.message : 'Could not save address.');
+      throw error;
+    }
+  };
+
+  const onNotificationChange = async (enabled: boolean) => {
+    const previous = notif.enabled;
+    setNotif({ enabled });
+    try { await request('/customers/me/notification-settings', 'PUT', { notificationsEnabled: enabled }); }
+    catch (error) {
+      setNotif({ enabled: previous });
+      setAccountError(error instanceof Error ? error.message : 'Could not save notification setting.');
+    }
   };
 
   // ── Sidebar items ────────────────────────────────────────────────
-  const sidebarItems: Array<{
-    key: SectionKey;
-    icon: typeof User;
-    label: string;
-  }> = [
-    { key: 'profile', icon: User, label: tt('accountMyProfile') },
-    { key: 'banks', icon: CreditCard, label: tt('accountBanks') },
-    { key: 'addresses', icon: MapPin, label: tt('accountAddresses') },
-    { key: 'password', icon: Lock, label: tt('accountChangePassword') },
-    { key: 'notifications', icon: Bell, label: tt('accountNotificationSettings') },
-    { key: 'privacy', icon: ShieldCheck, label: tt('accountPrivacy') },
-    { key: 'personal', icon: IdCard, label: tt('accountPersonalInfo') },
-  ];
-
   if (isLoading) {
     return (
       <MainLayout>
@@ -202,21 +233,16 @@ function MyAccountPage() {
 
   return (
     <MainLayout>
-      <div style={{ backgroundColor: 'var(--color-background)', minHeight: '100%' }}>
+      <div className="my-account-screen">
         {/* Page-level strip (Shopee-like account header) */}
-        <div style={{
+        <div className="my-account-banner" style={{
           background: 'linear-gradient(135deg, #EE4D2D 0%, #F97316 100%)',
           height: '120px',
         }} />
 
-        <div style={{
-          maxWidth: '1280px',
-          margin: '0 auto',
-          padding: '0 var(--spacing-md) var(--spacing-3xl)',
-          marginTop: '-70px',
-        }}>
+        <div className="my-account-root">
           {/* User card overlapping the gradient strip */}
-          <div style={{
+          <div className="my-account-summary-card" style={{
             backgroundColor: 'var(--color-background)',
             border: '1px solid var(--color-border)',
             borderRadius: 'var(--radius-md)',
@@ -304,70 +330,14 @@ function MyAccountPage() {
           </div>
 
           {/* 2-column layout: sidebar + content */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'minmax(220px, 260px) 1fr',
-            gap: 'var(--spacing-lg)',
-            alignItems: 'start',
-          }}>
+          <div className="ch-customer-hub-layout ch-my-account-layout">
             {/* Sidebar */}
-            <aside style={{
-              backgroundColor: 'var(--color-background)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-md)',
-              overflow: 'hidden',
-              position: 'sticky',
-              top: '120px',
-            }}>
-              <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                {sidebarItems.map(({ key, icon: Icon, label }) => {
-                  const isActive = section === key;
-                  return (
-                    <li key={key}>
-                      <button
-                        type="button"
-                        onClick={() => setSection(key)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '12px',
-                          width: '100%',
-                          padding: '14px 20px',
-                          background: isActive
-                            ? 'rgba(238, 77, 45, 0.08)'
-                            : 'transparent',
-                          color: isActive
-                            ? 'var(--color-accent-warm)'
-                            : 'var(--color-text-primary)',
-                          border: 'none',
-                          borderLeft: isActive
-                            ? '3px solid var(--color-accent-warm)'
-                            : '3px solid transparent',
-                          textAlign: 'left',
-                          fontSize: '14px',
-                          fontWeight: isActive ? 600 : 500,
-                          cursor: 'pointer',
-                          fontFamily: 'inherit',
-                          transition: 'background 0.15s',
-                        }}
-                        onMouseEnter={e => {
-                          if (!isActive) e.currentTarget.style.backgroundColor = 'var(--color-border)';
-                        }}
-                        onMouseLeave={e => {
-                          if (!isActive) e.currentTarget.style.backgroundColor = 'transparent';
-                        }}
-                      >
-                        <Icon size={18} />
-                        {label}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div style={{ height: '1px', backgroundColor: 'var(--color-border)' }} />
+            <aside>
+              <CustomerHubNav active="account" />
               <button
                 type="button"
                 onClick={logout}
+                className="ch-customer-hub-logout"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -392,18 +362,14 @@ function MyAccountPage() {
             </aside>
 
             {/* Content */}
-            <section style={{
-              backgroundColor: 'var(--color-background)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-md)',
-              padding: 'var(--spacing-xl)',
-              minHeight: '480px',
-            }}>
+            <section className="ch-customer-hub-content ch-account-content" key={section}>
+              {accountError && <p role="alert" className="my-account-error">{accountError}</p>}
               {section === 'profile' && (
                 <ProfileSection
                   draft={draft}
                   setDraft={setDraft}
                   savedFlash={savedFlash}
+                  isSaving={isSaving}
                   onField={onProfileField}
                   onAvatarChange={onAvatarChange}
                   onSave={onSaveProfile}
@@ -417,12 +383,13 @@ function MyAccountPage() {
                   addresses={addresses}
                   onSetDefault={onSetDefaultAddress}
                   onRemove={onRemoveAddress}
+                  onAdd={onAddAddress}
                   t={tt}
                 />
               )}
               {section === 'password' && <ChangePasswordSection t={tt} />}
               {section === 'notifications' && (
-                <NotificationsSection notif={notif} setNotif={setNotif} t={tt} />
+                <NotificationsSection notif={notif} onChange={onNotificationChange} t={tt} />
               )}
               {section === 'privacy' && (
                 <PrivacySection privacy={privacy} setPrivacy={setPrivacy} t={tt} />
@@ -432,12 +399,6 @@ function MyAccountPage() {
           </div>
         </div>
 
-        {/* Responsive: stack on small screens */}
-        <style>{`
-          @media (max-width: 900px) {
-            .my-account-grid { grid-template-columns: 1fr !important; }
-          }
-        `}</style>
       </div>
     </MainLayout>
   );
@@ -451,6 +412,7 @@ interface ProfileSectionProps {
   draft: UserProfile;
   setDraft: React.Dispatch<React.SetStateAction<UserProfile>>;
   savedFlash: boolean;
+  isSaving: boolean;
   onField: (field: keyof UserProfile, value: string) => void;
   onAvatarChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onSave: (e: FormEvent) => void;
@@ -459,11 +421,12 @@ interface ProfileSectionProps {
 }
 
 function ProfileSection({
-  draft, savedFlash, onField, onAvatarChange, onSave, fileRef, t,
+  draft, savedFlash, isSaving, onField, onAvatarChange, onSave, fileRef, t,
 }: ProfileSectionProps) {
   return (
     <>
       <SectionHeader title={t('accountProfileTitle')} />
+      <p className="my-account-local-note">Your name, phone, gender, and date of birth are saved to your customer profile. Email and password are managed by Identity Service. Avatar previews are local and are not saved yet.</p>
       <form
         onSubmit={onSave}
         style={{
@@ -478,7 +441,7 @@ function ProfileSection({
             <input
               type="text"
               value={draft.username}
-              onChange={e => onField('username', e.target.value)}
+              readOnly
               className="my-account-input"
             />
           </Field>
@@ -494,7 +457,7 @@ function ProfileSection({
             <input
               type="email"
               value={draft.email}
-              onChange={e => onField('email', e.target.value)}
+              readOnly
               className="my-account-input"
             />
           </Field>
@@ -563,7 +526,7 @@ function ProfileSection({
                 fontFamily: 'inherit',
               }}
             >
-              {t('accountSave')}
+              {isSaving ? 'Saving…' : t('accountSave')}
             </button>
             {savedFlash && (
               <span style={{
@@ -575,7 +538,7 @@ function ProfileSection({
                 fontWeight: 500,
               }}>
                 <Check size={16} />
-                {t('accountSaved')}
+                Changes saved
               </span>
             )}
           </div>
@@ -745,10 +708,21 @@ interface AddressesSectionProps {
   addresses: Address[];
   onSetDefault: (id: string) => void;
   onRemove: (id: string) => void;
+  onAdd: (address: Omit<Address, 'id' | 'isDefault'>) => Promise<void>;
   t: Translator;
 }
 
-function AddressesSection({ addresses, onSetDefault, onRemove, t }: AddressesSectionProps) {
+function AddressesSection({ addresses, onSetDefault, onRemove, onAdd, t }: AddressesSectionProps) {
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState({ label: '', recipient: '', phone: '', street: '', city: '' });
+  const saveAddress = async (event: FormEvent) => {
+    event.preventDefault();
+    try {
+      await onAdd(draft);
+      setDraft({ label: '', recipient: '', phone: '', street: '', city: '' });
+      setAdding(false);
+    } catch { /* Parent displays the request error and keeps the form open. */ }
+  };
   return (
     <>
       <SectionHeader
@@ -756,6 +730,7 @@ function AddressesSection({ addresses, onSetDefault, onRemove, t }: AddressesSec
         action={
           <button
             type="button"
+            onClick={() => setAdding(value => !value)}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -776,6 +751,14 @@ function AddressesSection({ addresses, onSetDefault, onRemove, t }: AddressesSec
           </button>
         }
       />
+      {adding&&<form onSubmit={saveAddress} className="my-account-address-form">
+        {(['label','recipient','phone','street','city'] as const).map(field=><label key={field}>
+          {field==='label'?'Address label':field==='recipient'?'Recipient name':field==='phone'?'Phone number':field==='street'?'Street address':'City'}
+          <input required value={draft[field]} onChange={event=>setDraft(current=>({...current,[field]:event.target.value}))}/>
+        </label>)}
+        <button type="button" className="my-account-address-cancel" onClick={()=>setAdding(false)}>Cancel</button>
+        <button type="submit" className="my-account-address-save">Save address</button>
+      </form>}
       {addresses.length === 0 ? (
         <EmptyState icon={MapPin} message={t('accountNoAddresses')} />
       ) : (
@@ -886,23 +869,16 @@ function ChangePasswordSection({ t }: { t: Translator }) {
 
 interface NotificationsSectionProps {
   notif: NotificationPrefs;
-  setNotif: React.Dispatch<React.SetStateAction<NotificationPrefs>>;
+  onChange: (enabled: boolean) => void;
   t: Translator;
 }
 
-function NotificationsSection({ notif, setNotif, t }: NotificationsSectionProps) {
-  const rows: Array<{ key: keyof NotificationPrefs; title: string; desc: string }> = [
-    { key: 'promo', title: t('accountNotifPromo'), desc: t('accountNotifPromoDesc') },
-    { key: 'order', title: t('accountNotifOrder'), desc: t('accountNotifOrderDesc') },
-    { key: 'newsletter', title: t('accountNotifNewsletter'), desc: t('accountNotifNewsletterDesc') },
-  ];
+function NotificationsSection({ notif, onChange, t }: NotificationsSectionProps) {
   return (
     <>
       <SectionHeader title={t('accountNotificationTitle')} />
       <div style={{ display: 'grid', gap: 'var(--spacing-md)' }}>
-        {rows.map(({ key, title, desc }) => (
           <div
-            key={key}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -912,17 +888,16 @@ function NotificationsSection({ notif, setNotif, t }: NotificationsSectionProps)
             }}
           >
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: '14px', fontWeight: 600 }}>{title}</div>
+              <div style={{ fontSize: '14px', fontWeight: 600 }}>Notifications</div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-                {desc}
+                Turn customer notifications on or off.
               </div>
             </div>
             <Toggle
-              checked={notif[key]}
-              onChange={v => setNotif(prev => ({ ...prev, [key]: v }))}
+              checked={notif.enabled}
+              onChange={onChange}
             />
           </div>
-        ))}
       </div>
     </>
   );
@@ -992,7 +967,7 @@ function PersonalInfoSection({
         <Field label={t('accountPersonalId')}>
           <input
             type="text"
-            defaultValue="079XXXXXXXXX"
+            defaultValue="—"
             className="my-account-input"
             readOnly
           />

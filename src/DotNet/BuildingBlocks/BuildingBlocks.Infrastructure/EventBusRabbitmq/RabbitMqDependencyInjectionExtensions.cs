@@ -24,9 +24,12 @@ public static class RabbitMqDependencyInjectionExtensions
             throw new ArgumentException("A connection string name is required.", nameof(connectionName));
         }
 
-        var connectionString = configuration.GetConnectionString(connectionName)
-            ?? throw new InvalidOperationException(
-                $"Connection string '{connectionName}' was not found.");
+        var connectionString = configuration["RABBITMQ_URL"];
+        if (string.IsNullOrWhiteSpace(connectionString))
+            connectionString = configuration.GetConnectionString(connectionName);
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException(
+                $"Set RABBITMQ_URL or connection string '{connectionName}'.");
 
         var connectionUri = new System.Uri(connectionString, System.UriKind.Absolute);
         services.AddSingleton<IConnection>(_ =>

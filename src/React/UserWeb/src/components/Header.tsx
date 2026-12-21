@@ -1,491 +1,152 @@
-import { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { ShoppingCart, Search, Heart, User, Menu, X, Globe, Sun, Moon, Package, LogOut } from 'lucide-react';
-import { useTranslation } from '../i18n/context';
-import { useTheme } from '../hooks/useTheme';
-import { useAuth } from '../hooks/useAuth';
-import type { Locale } from '../i18n/context';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
+import { useAuthContext } from '../contexts/AuthContext';
+import { request } from '../services/commerce';
+import './Header.css';
 
-function Header() {
-  const { locale, setLocale, t } = useTranslation();
-  const { theme, toggleTheme } = useTheme();
-  const { user, isAuthenticated, logout } = useAuth();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [localeOpen, setLocaleOpen] = useState(false);
+type Category = { id: string; parentId: string | null; name: string; isActive: boolean };
+type CategoryGroup = Category & { children: Category[] };
+const categoryLink = (id: string) => '/products?category=' + encodeURIComponent(id);
+
+export default function Header() {
+  const auth = useAuthContext();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const header = useRef<HTMLElement>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoryError, setCategoryError] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [highlight, setHighlight] = useState('');
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [expanded, setExpanded] = useState('');
+  const [search, setSearch] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
-  const localeRef = useRef<HTMLDivElement>(null);
-  const accountRef = useRef<HTMLDivElement>(null);
-  const accountCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Clear any pending delayed close (e.g. on unmount)
   useEffect(() => {
-    return () => {
-      if (accountCloseTimer.current) {
-        clearTimeout(accountCloseTimer.current);
-        accountCloseTimer.current = null;
-      }
-    };
+    let active = true;
+    request<Category[]>('/categories').then(data => {
+      if (active) { setCategories(data.filter(c => c.isActive)); setCategoryError(false); }
+    }).catch(() => { if (active) setCategoryError(true); });
+    return () => { active = false; };
   }, []);
 
-  // Delay closing so the menu stays usable when the pointer travels away
-  const scheduleAccountClose = () => {
-    if (accountCloseTimer.current) clearTimeout(accountCloseTimer.current);
-    accountCloseTimer.current = setTimeout(() => {
-      setAccountOpen(false);
-      accountCloseTimer.current = null;
-    }, 3000);
-  };
+  const groups: CategoryGroup[] = categories.filter(c => !c.parentId)
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(parent => ({ ...parent, children: categories.filter(c => c.parentId === parent.id)
+      .sort((a, b) => a.name.localeCompare(b.name)) }));
 
-  const cancelAccountClose = () => {
-    if (accountCloseTimer.current) {
-      clearTimeout(accountCloseTimer.current);
-      accountCloseTimer.current = null;
-    }
-  };
-
-  const closeAccountNow = () => {
-    cancelAccountClose();
-    setAccountOpen(false);
-  };
-
-  // Close locale dropdown when clicking outside
+  const close = () => { setOpen(false); setMobileOpen(false); setExpanded(''); setHighlight(''); setAccountOpen(false); };
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (localeRef.current && !localeRef.current.contains(e.target as Node)) {
-        setLocaleOpen(false);
-      }
-      if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
-        cancelAccountClose();
+    setOpen(false); setMobileOpen(false); setExpanded(''); setHighlight('');
+    setSearch(new URLSearchParams(location.search).get('search') || '');
+  }, [location.pathname, location.search]);
+  useEffect(() => {
+    if (!open && !mobileOpen && !accountOpen) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!header.current?.contains(event.target as Node)) close();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
         setAccountOpen(false);
+        close();
+        header.current?.querySelector<HTMLButtonElement>('[data-menu-trigger]')?.focus();
       }
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open, mobileOpen, accountOpen]);
 
-  const switchLocale = (next: Locale) => {
-    setLocale(next);
-    setLocaleOpen(false);
+  const submitSearch = (event: FormEvent) => {
+    event.preventDefault();
+    const term = search.trim();
+    navigate(term ? '/products?search=' + encodeURIComponent(term) : '/products');
+    close();
   };
+  const searchForm = <form className="ch-header-search" role="search" onSubmit={submitSearch}>
+    <button type="submit" aria-label="Search products"><Search size={18}/></button>
+    <input aria-label="Search products" placeholder="Search" value={search}
+      onChange={e => setSearch(e.target.value)} />
+  </form>;
 
-  return (
-    <header style={{
-      backgroundColor: 'var(--color-background)',
-      borderBottom: '1px solid var(--color-border)',
-      position: 'sticky',
-      top: 0,
-      zIndex: 50,
-      color: 'var(--color-text-primary)',
-      transition: 'background-color 0.2s, border-color 0.2s',
-    }}>
-      {/* Top utility bar */}
-      <div style={{
-        backgroundColor: 'var(--color-border)',
-        borderBottom: '1px solid var(--color-border)',
-      }}>
-        <div style={{
-          maxWidth: '1440px',
-          margin: '0 auto',
-          padding: '6px 24px',
-          display: 'flex',
-          justifyContent: 'flex-end',
-          alignItems: 'center',
-          gap: '16px',
-          fontSize: '12px',
-          color: 'var(--color-text-secondary)',
-        }}>
-          {/* Language dropdown */}
-          <div ref={localeRef} style={{ position: 'relative' }}>
-            <button
-              onClick={() => setLocaleOpen(o => !o)}
-              aria-haspopup="listbox"
-              aria-expanded={localeOpen}
-              aria-label={t('language')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--color-text-secondary)',
-                fontSize: '12px',
-                padding: '2px 0',
-                fontFamily: 'inherit',
-              }}
-            >
-              <Globe size={13} />
-              {locale === 'en' ? 'EN' : 'VI'}
-              <span style={{
-                display: 'inline-block',
-                width: 0,
-                height: 0,
-                borderLeft: '3px solid transparent',
-                borderRight: '3px solid transparent',
-                borderTop: '4px solid currentColor',
-                marginLeft: '2px',
-                opacity: 0.6,
-              }} />
-            </button>
-
-            {localeOpen && (
-              <div
-                role="listbox"
-                aria-label={t('language')}
-                style={{
-                  position: 'absolute',
-                  right: 0,
-                  top: 'calc(100% + 6px)',
-                  backgroundColor: 'var(--color-background)',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: 'var(--radius-md)',
-                  boxShadow: 'var(--shadow-lg)',
-                  minWidth: '130px',
-                  overflow: 'hidden',
-                  zIndex: 100,
-                }}
-              >
-                {(['en', 'vi'] as Locale[]).map(l => (
-                  <button
-                    key={l}
-                    role="option"
-                    aria-selected={l === locale}
-                    onClick={() => switchLocale(l)}
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      padding: '9px 14px',
-                      background: l === locale ? 'var(--color-border)' : 'transparent',
-                      border: 'none',
-                      cursor: 'pointer',
-                      fontSize: '13px',
-                      color: 'var(--color-text-primary)',
-                      fontFamily: 'inherit',
-                      textAlign: 'left',
-                    }}
-                    onMouseEnter={e => { if (l !== locale) e.currentTarget.style.backgroundColor = 'var(--color-border)'; }}
-                    onMouseLeave={e => { if (l !== locale) e.currentTarget.style.backgroundColor = 'transparent'; }}
-                  >
-                    <span style={{ fontWeight: l === locale ? 700 : 400 }}>
-                      {l === 'en' ? '🇺🇸  English' : '🇻🇳  Tiếng Việt'}
-                    </span>
-                    {l === locale && (
-                      <span style={{ marginLeft: 'auto', color: 'var(--color-accent-cool)' }}>✓</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <span style={{ color: 'var(--color-border)' }}>|</span>
-
-          {/* Theme toggle */}
-          <button
-            onClick={toggleTheme}
-            aria-label={`${theme === 'light' ? t('darkMode') : t('lightMode')} (${t('theme')})`}
-            title={`${t('theme')}: ${theme === 'light' ? t('darkMode') : t('lightMode')}`}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--color-text-secondary)',
-              padding: '2px 0',
-            }}
-          >
-            {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
-            <span style={{ marginLeft: '4px', fontSize: '12px' }}>
-              {theme === 'light' ? t('darkMode') : t('lightMode')}
-            </span>
-          </button>
-
-          <span style={{ color: 'var(--color-border)' }}>|</span>
-
-          <a href="#" style={{ color: 'var(--color-text-secondary)', textDecoration: 'none' }}>{t('findAStore')}</a>
-          <span style={{ color: 'var(--color-border)' }}>|</span>
-          <a href="#" style={{ color: 'var(--color-text-secondary)', textDecoration: 'none' }}>{t('help')}</a>
-          <span style={{ color: 'var(--color-border)' }}>|</span>
-          <a href="#" style={{ color: 'var(--color-text-secondary)', textDecoration: 'none' }}>{t('joinUs')}</a>
-          <span style={{ color: 'var(--color-border)' }}>|</span>
-          <Link
-            to={isAuthenticated ? '/my-account' : '/login'}
-            style={{ color: 'var(--color-text-secondary)', textDecoration: 'none' }}
-          >
-            {isAuthenticated ? user?.name || t('myAccount') : t('signIn')}
-          </Link>
-        </div>
+  return <header className="ch-site-header" ref={header}
+    onMouseLeave={() => { if (!header.current?.querySelector('.ch-mega-panel:focus-within')) setOpen(false); }}
+    onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) close(); }}>
+    <div className="ch-header-main">
+      <Link to="/" className="ch-header-logo" onClick={close} aria-label="CommerceHub home">COMMERCE<br/>HUB.</Link>
+      <nav className="ch-desktop-nav" aria-label="Shop categories">
+        <Link to="/products" onClick={close} onMouseEnter={() => setOpen(false)}>Shop all</Link>
+        {groups.map(group => <button key={group.id} type="button" data-menu-trigger
+          aria-expanded={open} aria-controls="category-mega-menu"
+          className={open && highlight === group.id ? 'is-active' : ''}
+          onMouseEnter={() => { setHighlight(group.id); setOpen(true); }}
+          onClick={() => { setHighlight(group.id); setOpen(true); }}>
+          {group.name}
+        </button>)}
+        {categoryError && <span className="ch-nav-note">Categories unavailable</span>}
+      </nav>
+      <div className="ch-header-actions">
+        <Link className="ch-stories-link" to="/news" onClick={close}>Stories</Link>
+        {searchForm}
+        {auth.user ? <div className="ch-account-menu"
+          onMouseEnter={()=>setAccountOpen(true)}
+          onMouseLeave={()=>setAccountOpen(false)}>
+          <button type="button" className="ch-header-icon ch-account-trigger" aria-label="Account menu"
+            aria-expanded={accountOpen} aria-haspopup="true" onFocus={()=>setAccountOpen(true)}
+            onClick={()=>setAccountOpen(!accountOpen)}><UserRound size={21}/></button>
+          {accountOpen&&<div className="ch-account-dropdown">
+            <Link to="/my-orders" onClick={close}>My purchases</Link>
+            <Link to="/my-account" onClick={close}>My Account</Link>
+            <button onClick={auth.logout}>Sign Out</button>
+          </div>}
+        </div> : <div className="ch-auth-buttons">
+          <button className="ch-sign-in" onClick={auth.login}>Sign in</button>
+          <Link className="ch-sign-up" to="/register" onClick={close}>Sign up</Link>
+        </div>}
+        <Link className="ch-header-icon ch-cart-icon" to="/cart" aria-label="Cart" onClick={close}><ShoppingBag size={22}/><span>Cart</span></Link>
+        <button type="button" className="ch-mobile-toggle ch-header-icon" data-menu-trigger
+          aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileOpen}
+          aria-controls="mobile-shop-menu" onClick={() => { setMobileOpen(!mobileOpen); setOpen(false); }}>
+          {mobileOpen ? <X size={24}/> : <Menu size={24}/>}
+        </button>
       </div>
-
-      {/* Main navigation */}
-      <div style={{
-        maxWidth: '1440px',
-        margin: '0 auto',
-        padding: '0 24px',
-      }}>
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          height: '60px',
-        }}>
-          {/* Logo */}
-          <Link to="/" style={{
-            display: 'flex',
-            alignItems: 'center',
-            textDecoration: 'none',
-          }}>
-            <svg width="70" height="28" viewBox="0 0 70 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="CommerceHub">
-              <path d="M9.6 4.5c-3.6 0-7 2.1-8.5 5.2C.4 11 0 12.4 0 14c0 1.5.4 2.9 1.1 4.2C2.6 21.3 6 23.4 9.6 23.4c3.6 0 7-2.1 8.5-5.2.7-1.3 1.1-2.7 1.1-4.2 0-1.6-.4-3-1.1-4.3-1.5-3.1-4.9-5.2-8.5-5.2zm-.4 14.7c-2.2 0-4-1.8-4-4s1.8-4 4-4 4 1.8 4 4-1.8 4-4 4z" fill="var(--color-text-primary)"/>
-              <text x="22" y="19" fontFamily="Arial, sans-serif" fontSize="14" fontWeight="700" fill="var(--color-text-primary)">CommerceHub</text>
-            </svg>
-          </Link>
-
-          {/* Center Nav - Desktop */}
-          <nav
-            className="desktop-nav"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '24px',
-            }}
-          >
-            <a href="#" style={{ color: 'var(--color-text-primary)', textDecoration: 'none', fontSize: '16px', fontWeight: 500 }}>{t('newFeatured')}</a>
-            <Link to="/products" style={{ color: 'var(--color-text-primary)', textDecoration: 'none', fontSize: '16px', fontWeight: 500 }}>{t('men')}</Link>
-            <a href="#" style={{ color: 'var(--color-text-primary)', textDecoration: 'none', fontSize: '16px', fontWeight: 500 }}>{t('women')}</a>
-            <a href="#" style={{ color: 'var(--color-text-primary)', textDecoration: 'none', fontSize: '16px', fontWeight: 500 }}>{t('kids')}</a>
-            <a href="#" style={{ color: 'var(--color-text-primary)', textDecoration: 'none', fontSize: '16px', fontWeight: 500 }}>{t('sale')}</a>
-          </nav>
-
-          {/* Right cluster: search + icons */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '16px',
-          }}>
-            {/* Search bar */}
-            <div className="desktop-search" style={{
-              position: 'relative',
-              display: 'flex',
-              alignItems: 'center',
-              backgroundColor: 'var(--color-border)',
-              borderRadius: '9999px',
-              padding: '8px 16px',
-              width: '180px',
-            }}>
-              <Search size={18} style={{ color: 'var(--color-text-secondary)', marginRight: '8px' }} />
-              <input
-                type="text"
-                placeholder={t('search')}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  outline: 'none',
-                  fontSize: '14px',
-                  width: '100%',
-                  color: 'var(--color-text-primary)',
-                }}
-              />
-            </div>
-
-            {/* Wishlist */}
-            <a href="#" style={{ color: 'var(--color-text-primary)', display: 'flex', alignItems: 'center' }} aria-label={t('wishlist')}>
-              <Heart size={22} />
-            </a>
-
-            {/* Cart */}
-            <Link to="/cart" style={{
-              color: 'var(--color-text-primary)',
-              display: 'flex',
-              alignItems: 'center',
-              position: 'relative',
-            }} aria-label={t('cart')}>
-              <ShoppingCart size={22} />
-              <span style={{
-                position: 'absolute',
-                top: '-6px',
-                right: '-10px',
-                backgroundColor: 'var(--color-accent-warm)',
-                color: '#fff',
-                borderRadius: '9999px',
-                minWidth: '18px',
-                height: '18px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '11px',
-                fontWeight: 600,
-                padding: '0 4px',
-              }}>
-                0
-              </span>
-            </Link>
-
-            {/* Account dropdown (hover/click) */}
-            <div
-              ref={accountRef}
-              style={{ position: 'relative' }}
-              onMouseEnter={() => { cancelAccountClose(); setAccountOpen(true); }}
-              onMouseLeave={scheduleAccountClose}
-            >
-              <button
-                onClick={() => setAccountOpen(o => !o)}
-                aria-haspopup="menu"
-                aria-expanded={accountOpen}
-                aria-label={t('account')}
-                style={{
-                  color: 'var(--color-text-primary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  background: 'none',
-                  border: 'none',
-                  padding: 0,
-                  cursor: 'pointer',
-                }}
-              >
-                <User size={22} />
-              </button>
-
-              {accountOpen && (
-                <div
-                  role="menu"
-                  aria-label={t('myAccount')}
-                  style={{
-                    position: 'absolute',
-                    right: 0,
-                    top: 'calc(100% + 10px)',
-                    backgroundColor: 'var(--color-background)',
-                    border: '1px solid var(--color-border)',
-                    borderRadius: 'var(--radius-md)',
-                    boxShadow: 'var(--shadow-lg)',
-                    minWidth: '200px',
-                    overflow: 'hidden',
-                    zIndex: 100,
-                  }}
-                >
-                  <Link
-                    to="/my-account"
-                    role="menuitem"
-                    onClick={closeAccountNow}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px',
-                      padding: '10px 14px',
-                      color: 'var(--color-text-primary)',
-                      textDecoration: 'none',
-                      fontSize: '14px',
-                    }}
-                    onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'var(--color-border)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-                  >
-                    <User size={16} />
-                    {t('myAccount')}
-                  </Link>
-                  <Link
-                    to="/my-orders"
-                    role="menuitem"
-                    onClick={closeAccountNow}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px',
-                      padding: '10px 14px',
-                      color: 'var(--color-text-primary)',
-                      textDecoration: 'none',
-                      fontSize: '14px',
-                    }}
-                    onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'var(--color-border)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-                  >
-                    <Package size={16} />
-                    {t('myPurchase')}
-                  </Link>
-                  <div style={{ height: '1px', backgroundColor: 'var(--color-border)', margin: '4px 0' }} />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      closeAccountNow();
-                      logout();
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px',
-                      width: '100%',
-                      padding: '10px 14px',
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      color: 'var(--color-error)',
-                      fontSize: '14px',
-                      textAlign: 'left',
-                      fontFamily: 'inherit',
-                    }}
-                    onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'var(--color-border)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-                  >
-                    <LogOut size={16} />
-                    {t('logout')}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Mobile menu toggle */}
-            <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              style={{
-                color: 'var(--color-text-primary)',
-                background: 'none',
-                border: 'none',
-                padding: 0,
-                display: 'none',
-              }}
-              className="mobile-menu-btn"
-              aria-label={t('menu')}
-            >
-              {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile menu */}
-        {isMenuOpen && (
-          <div className="mobile-menu" style={{
-            display: 'none',
-            padding: '12px 0 20px',
-            borderTop: '1px solid var(--color-border)',
-            flexDirection: 'column',
-            gap: '12px',
-          }}>
-            <Link to="/products" style={{ color: 'var(--color-text-primary)', textDecoration: 'none', fontSize: '18px', fontWeight: 500 }}>{t('men')}</Link>
-            <a href="#" style={{ color: 'var(--color-text-primary)', textDecoration: 'none', fontSize: '18px', fontWeight: 500 }}>{t('women')}</a>
-            <a href="#" style={{ color: 'var(--color-text-primary)', textDecoration: 'none', fontSize: '18px', fontWeight: 500 }}>{t('kids')}</a>
-            <a href="#" style={{ color: 'var(--color-text-primary)', textDecoration: 'none', fontSize: '18px', fontWeight: 500 }}>{t('sale')}</a>
-            <Link to="/login" style={{ color: 'var(--color-text-primary)', textDecoration: 'none', fontSize: '18px', fontWeight: 500 }}>{t('signIn')}</Link>
-          </div>
-        )}
-      </div>
-
-      <style>{`
-        @media (max-width: 1024px) {
-          .desktop-nav { gap: 16px !important; }
-          .desktop-nav a { font-size: 14px !important; }
-          .desktop-search { display: none !important; }
-        }
-        @media (max-width: 768px) {
-          .desktop-nav { display: none !important; }
-          .mobile-menu-btn { display: block !important; }
-          .mobile-menu { display: flex !important; }
-        }
-      `}</style>
-    </header>
-  );
+    </div>
+    {open && groups.length > 0 && <div className="ch-mega-wrap">
+      <nav className="ch-mega-panel" id="category-mega-menu" aria-label="Category links">
+        {groups.filter(group => group.id === highlight).map(group => <section className="ch-mega-content" key={group.id}>
+          <Link className="ch-mega-heading" to={categoryLink(group.id)} onClick={close}>Shop all {group.name}</Link>
+          {group.children.length > 0
+            ? <div className="ch-mega-grid">{group.children.map(child =>
+              <Link className="ch-mega-child" key={child.id} to={categoryLink(child.id)} onClick={close}>{child.name}</Link>)}</div>
+            : <p className="ch-mega-empty">More {group.name} coming soon.</p>}
+        </section>)}
+      </nav>
+    </div>}
+    {mobileOpen && <nav className="ch-mobile-panel" id="mobile-shop-menu" aria-label="Mobile shop navigation">
+      {searchForm}
+      <Link to="/products" onClick={close}>Shop all</Link>
+      {groups.map(group => <div className="ch-mobile-group" key={group.id}>
+        <button type="button" aria-expanded={expanded === group.id}
+          onClick={() => setExpanded(expanded === group.id ? '' : group.id)}>
+          {group.name}<span aria-hidden="true">{expanded === group.id ? '−' : '+'}</span>
+        </button>
+        {expanded === group.id && <div className="ch-mobile-children">
+          <Link to={categoryLink(group.id)} onClick={close}>Shop all {group.name}</Link>
+          {group.children.map(child => <Link key={child.id} to={categoryLink(child.id)} onClick={close}>{child.name}</Link>)}
+        </div>}
+      </div>)}
+      {categoryError && <p>Categories unavailable.</p>}
+      <Link to="/news" onClick={close}>Stories</Link>
+      {auth.user ? <><Link to="/my-orders" onClick={close}>My purchases</Link>
+        <Link to="/my-account" onClick={close}>My Account</Link>
+        <button className="ch-mobile-sign-out" onClick={auth.logout}>Sign Out</button></> : <div className="ch-mobile-auth">
+          <button className="ch-sign-in" onClick={auth.login}>Sign in</button>
+          <Link className="ch-sign-up" to="/register" onClick={close}>Sign up</Link>
+        </div>}
+    </nav>}
+  </header>;
 }
-
-export default Header;

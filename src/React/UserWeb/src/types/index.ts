@@ -112,11 +112,7 @@ export interface ShippingMethod {
 }
 
 export interface PaymentMethod {
-  type: 'card' | 'paypal' | 'bank_transfer';
-  cardNumber?: string;
-  cardholderName?: string;
-  expirationDate?: string;
-  cvv?: string;
+  type: 'vnpay' | 'momo' | 'bank_transfer';
 }
 
 export interface Order {

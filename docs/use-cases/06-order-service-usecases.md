@@ -123,7 +123,6 @@
 5. System sets cancellation reason = "Out of stock"
 6. System publishes OrderCancelled event
 7. System stores processed event ID
-8. Notification Service sends cancellation email to customer
 
 **Alternative Flow**:
 - 2a. Duplicate event → Skip processing
@@ -175,7 +174,6 @@
 6. System publishes OrderPaymentFailed event
 7. System stores processed event ID
 8. Inventory Service releases reservation (compensation)
-9. Notification Service notifies customer
 
 **Alternative Flow**:
 - 2a. Duplicate event → Skip processing
@@ -201,7 +199,6 @@
    - TrackingNumber
 5. System stores processed event ID
 6. System publishes OrderShipmentCreated event
-7. Notification Service sends tracking email
 
 **Alternative Flow**:
 - 2a. Duplicate event → Skip processing
@@ -225,7 +222,6 @@
    - ShippedAt
    - EstimatedDeliveryAt
 5. System stores processed event ID
-6. Notification Service notifies customer
 
 **Postcondition**: Order status updated to shipped
 
@@ -246,7 +242,6 @@
    - DeliveredAt
 5. System stores processed event ID
 6. System publishes OrderCompleted event
-7. Notification Service sends delivery confirmation
 8. Review Service prompts customer for review
 
 **Postcondition**: Order completed successfully
@@ -289,7 +284,6 @@
 3. System updates order status = CANCELLED
 4. System publishes OrderCancelled event
 5. System initiates full compensation
-6. Notification Service notifies customer
 
 **Postcondition**: Order cancelled by admin
 

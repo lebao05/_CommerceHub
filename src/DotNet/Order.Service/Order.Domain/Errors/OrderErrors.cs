@@ -35,4 +35,25 @@ public static class OrderErrors
 
     public static readonly Error InvalidPaymentTransition =
         new("Order.InvalidPaymentTransition", "The requested payment status transition is not allowed.");
+
+    public static readonly Error InvalidChannel =
+        new("Order.InvalidChannel", "The requested order channel is not supported.");
+
+    public static readonly Error InvalidPaymentMethod =
+        new("Order.InvalidPaymentMethod", "The requested payment method is not supported.");
+
+    public static readonly Error InvalidCoupon =
+        new("Order.InvalidCoupon", "Coupon is invalid, ineligible or exhausted.");
+
+    public static readonly Error PromotionUnavailable =
+        new("Order.PromotionUnavailable", "Promotion service is unavailable. Please retry checkout.");
+
+    public static readonly Error VariantUnavailable =
+        new("Order.VariantUnavailable", "One or more requested product variants are unavailable.");
+
+    public static readonly Error InvalidLineQuantity =
+        new("Order.InvalidLineQuantity", "Every order line must have a quantity greater than zero.");
+
+    public static readonly Error StockRejected =
+        new("Order.StockRejected", "One or more order lines could not be reserved from stock.");
 }

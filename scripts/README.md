@@ -87,7 +87,6 @@ This script is automatically executed by Docker when the PostgreSQL container st
 - InventoryDb
 - ShippingDb
 - RecommendationDb
-- NotificationDb
 - ReviewDb
 
 **Manual Execution (if needed):**
@@ -340,10 +339,6 @@ GOOGLE_CLIENT_SECRET=your-google-client-secret
 # Facebook OAuth
 FACEBOOK_APP_ID=your-facebook-app-id
 FACEBOOK_APP_SECRET=your-facebook-app-secret
-
-# Stripe Payment
-STRIPE_API_KEY=your-stripe-api-key
-STRIPE_WEBHOOK_SECRET=your-stripe-webhook-secret
 
 # SendGrid Email
 SENDGRID_API_KEY=your-sendgrid-api-key

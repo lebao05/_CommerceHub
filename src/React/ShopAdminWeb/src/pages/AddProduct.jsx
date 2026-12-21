@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCatalog, slugify } from '../store/catalog.jsx';
+const RichTextEditor = lazy(() => import('../components/RichTextEditor.jsx'));
 
 export default function AddProduct() {
   const { brands, flatCategories, slugExists, addProduct, isLoading, loadError } = useCatalog();
@@ -84,7 +85,9 @@ export default function AddProduct() {
               {brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
             </select>
           </label>
-          <label className="field">Description<textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Full product description…" /></label>
+          <Suspense fallback={<div className="field-hint">Loading rich-text editor…</div>}>
+            <RichTextEditor value={description} onChange={setDescription} disabled={isSaving} />
+          </Suspense>
           <div style={{ fontSize: 13, color: '#64748B' }}>
             Products are created in <strong>Draft</strong> status.
           </div>

@@ -4,7 +4,7 @@
 - **Customer**: End user making payment
 - **Admin**: System administrator
 - **System**: Other microservices (Order Service)
-- **Payment Provider**: External payment gateway (Stripe, PayPal, VNPay, MoMo)
+  - **Payment Provider**: VNPay, MoMo, or bank transfer
 
 ## Use Cases
 
@@ -45,7 +45,7 @@
    - CVV
    - Billing address
 2. System validates card details format
-3. System selects payment provider (Stripe)
+3. System selects the configured payment provider
 4. System calls provider API with:
    - Amount
    - Currency

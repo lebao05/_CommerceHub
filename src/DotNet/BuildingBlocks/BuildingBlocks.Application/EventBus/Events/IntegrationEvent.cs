@@ -1,8 +1,9 @@
 using System.Text.Json.Serialization;
+using MediatR;
 
 namespace BuildingBlocks.Application.EventBus.Events;
 
-public record IntegrationEvent
+public record IntegrationEvent : INotification
 {
     public IntegrationEvent()
     {

@@ -6,6 +6,19 @@ namespace Merchandise.Domain.Repositories;
 public interface IProductRepository : IRepository<Product>
 {
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+    void AddStockItems(IEnumerable<ProductVariant> variants);
+    void TrackNewOption(ProductOption option);
+    void TrackNewOptionValue(ProductOptionValue value);
+    Task<StockItem?> GetStockForUpdateAsync(Guid variantId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Variant rows joined with their owning product, restricted to the given variant ids. Used to
+    /// snapshot product name and price for other services; no tracking, since it is read-only.
+    /// </summary>
+    Task<IReadOnlyList<VariantSnapshotRow>> GetVariantSnapshotsAsync(
+        IReadOnlyCollection<Guid> variantIds,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<Product>> GetAllWithOptionsAsync(CancellationToken cancellationToken = default);
     Task<Product?> GetByIdWithOptionsAsync(Guid productId, CancellationToken cancellationToken = default);
     Task<Product?> GetByIdWithMediaForUpdateAsync(Guid productId, CancellationToken cancellationToken = default);

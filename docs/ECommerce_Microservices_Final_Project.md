@@ -143,7 +143,7 @@ Có thể thêm:
 
 ```text
 PayPal
-Stripe
+BankTransfer
 VNPay
 MoMo
 ```
@@ -570,7 +570,7 @@ Payment Status
 Có thể hỗ trợ:
 
 ```text
-Stripe
+BankTransfer
 VNPay
 MoMo
 PayPal
@@ -579,7 +579,7 @@ PayPal
 Không nên hard-code:
 
 ```text
-if provider == "Stripe"
+if provider == "BankTransfer"
    ...
 else if provider == "VNPay"
    ...
@@ -600,7 +600,7 @@ interface IPaymentProvider
 Provider:
 
 ```text
-StripeProvider
+BankTransferProvider
 VNPayProvider
 MoMoProvider
 PayPalProvider
@@ -641,47 +641,6 @@ Shipping Service
 ```
 
 Thêm provider mới không nên yêu cầu sửa Order Service.
-
----
-
-# 14. Module 10 – Notification Service
-
-Notification Service xử lý:
-
-```text
-Email
-SMS
-Push Notification
-```
-
-Ví dụ event:
-
-```text
-OrderCreated
-PaymentCompleted
-PaymentFailed
-OrderShipped
-OrderDelivered
-```
-
-Architecture:
-
-```text
-Order Service
-     |
-     | OrderCreated
-     v
-Message Broker
-     |
-     v
-Notification Service
-     |
-     +---- Email Provider
-     +---- SMS Provider
-     +---- Push Provider
-```
-
-Order Service không nên trực tiếp gọi email provider.
 
 ---
 
@@ -828,7 +787,6 @@ RabbitMQ / Kafka
       ↓
 Inventory Service
 Payment Service
-Notification Service
 ```
 
 Phù hợp với:
@@ -1428,9 +1386,6 @@ Order Service
    v
 Shipping Service
    |
-   | Create Shipment
-   v
-Notification Service
 ```
 
 ---
@@ -1548,7 +1503,7 @@ Entire E-Commerce DOWN
 ```text
 Payment Service
       ↓
-Stripe
+BankTransfer
       ↓
 Timeout
 ```
@@ -1574,7 +1529,7 @@ Customer không bị charge nhiều lần.
 Ban đầu:
 
 ```text
-Stripe
+BankTransfer
 ```
 
 Sau đó yêu cầu:
@@ -1588,7 +1543,7 @@ Kiến trúc tốt:
 ```text
 IPaymentProvider
       |
-      +--- StripeProvider
+      +--- BankTransferProvider
       +--- VNPayProvider
       +--- MoMoProvider
 ```
@@ -2140,14 +2095,14 @@ mTLS
 
 Giảng viên yêu cầu:
 
-> Hệ thống hiện hỗ trợ Stripe. Hãy thêm VNPay.
+> Hệ thống hiện hỗ trợ BankTransfer. Hãy thêm VNPay.
 
 Architecture tốt:
 
 ```text
 IPaymentProvider
        |
-       +--- StripeProvider
+       +--- BankTransferProvider
        +--- VNPayProvider
 ```
 
@@ -2318,34 +2273,6 @@ EventId
 ProcessedEvent
 IdempotencyKey
 ```
-
----
-
-# 64. Architecture Scenario – Service Down
-
-Giảng viên tắt:
-
-```text
-Notification Service
-```
-
-Yêu cầu:
-
-> User vẫn phải checkout được.
-
-Architecture tốt:
-
-```text
-Order
- ↓
-OrderCreated
- ↓
-Message Broker
- ↓
-Notification Service
-```
-
-Notification failure không được rollback order nếu business requirement cho phép notification eventual.
 
 ---
 
@@ -2736,7 +2663,6 @@ order-service
 inventory-service
 payment-service
 shipping-service
-notification-service
 ```
 
 Local development:
@@ -2930,7 +2856,6 @@ Observability
 [ ] Order Service
 [ ] Inventory Service
 [ ] Payment Service
-[ ] Notification Service
 
 [ ] API Gateway
 [ ] Database per Service
@@ -3093,7 +3018,7 @@ Mà phải hiểu là:
 Ví dụ hôm nay hệ thống có:
 
 ```text
-Stripe
+BankTransfer
 ```
 
 ngày mai có:

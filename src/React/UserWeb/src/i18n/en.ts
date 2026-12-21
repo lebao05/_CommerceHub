@@ -121,7 +121,7 @@ export const en = {
   // Shipping / payment info
   shippingStandard: 'Standard Delivery: 3–5 business days',
   shippingExpress: 'Express Delivery: 1–2 business days',
-  shippingPayment: 'Payments: COD, Visa, Mastercard, MoMo, ZaloPay',
+  shippingPayment: 'Payments: VNPay, MoMo, Bank transfer',
 
   // Cart
   yourCart: 'Your Cart',

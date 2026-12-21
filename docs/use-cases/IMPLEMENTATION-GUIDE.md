@@ -260,70 +260,9 @@ public class OrderCreatedEventHandler : IEventHandler<OrderCreatedEvent>
 
 ## Payment Processing
 
-### Stripe Payment Provider Implementation
+### Payment provider adapters
 
-```csharp
-public class StripePaymentProvider : IPaymentProvider
-{
-    private readonly StripeClient _stripeClient;
-    private readonly ILogger<StripePaymentProvider> _logger;
-    
-    public async Task<PaymentResult> ProcessPaymentAsync(PaymentRequest request)
-    {
-        try
-        {
-            var options = new PaymentIntentCreateOptions
-            {
-                Amount = (long)(request.Amount * 100), // Convert to cents
-                Currency = request.Currency.ToLower(),
-                PaymentMethod = request.PaymentMethodId,
-                Confirm = true,
-                IdempotencyKey = request.IdempotencyKey, // Prevent duplicate charges
-                Metadata = new Dictionary<string, string>
-                {
-                    ["OrderId"] = request.OrderId.ToString(),
-                    ["CustomerId"] = request.CustomerId.ToString()
-                }
-            };
-            
-            var service = new PaymentIntentService(_stripeClient);
-            var intent = await service.CreateAsync(options);
-            
-            if (intent.Status == "succeeded")
-            {
-                return new PaymentResult
-                {
-                    Success = true,
-                    TransactionId = intent.Id,
-                    Status = PaymentStatus.Completed,
-                    ProcessedAt = DateTime.UtcNow
-                };
-            }
-            else
-            {
-                return new PaymentResult
-                {
-                    Success = false,
-                    Status = PaymentStatus.Failed,
-                    FailureReason = $"Payment status: {intent.Status}"
-                };
-            }
-        }
-        catch (StripeException ex)
-        {
-            _logger.LogError(ex, "Stripe payment failed for order {OrderId}", 
-                request.OrderId);
-            
-            return new PaymentResult
-            {
-                Success = false,
-                Status = PaymentStatus.Failed,
-                FailureReason = ex.StripeError.Message
-            };
-        }
-    }
-}
-```
+Implement VNPay, MoMo, or bank transfer through the payment provider abstraction. Verify callbacks and use idempotency keys.
 
 ### Payment Service with Retry
 

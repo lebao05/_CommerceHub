@@ -31,6 +31,9 @@ public static class ProductOptionErrors
     public static readonly Error ValueTooLong =
         new("ProductOption.ValueTooLong", "Product option value must not exceed 100 characters.");
 
+    public static readonly Error InvalidPrice =
+        new("ProductOption.InvalidPrice", "Option value price must be zero or greater.");
+
     public static readonly Error ValueAlreadyExists =
         new("ProductOption.ValueAlreadyExists", "The same value already exists for this option.");
 
