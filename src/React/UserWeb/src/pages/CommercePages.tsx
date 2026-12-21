@@ -6,6 +6,7 @@ import MainLayout from '../layouts/MainLayout';
 import CustomerHubNav from '../components/CustomerHubNav';
 import { gateway, request, money, productImage, type Product, type Cart, type Order, type Campaign } from '../services/commerce';
 import { useAuthContext } from '../contexts/AuthContext';
+import { reviewService, type OrderReview } from '../services/review.service';
 import '../commerce.css';
 import './Cart.css';
 import './Catalog.css';
@@ -278,7 +279,7 @@ export function ProductDetail() {
             onClick={()=>setZoomed(true)}><Maximize2 size={18}/></button>}
           {media.length>1&&<span className="ch-gallery-count">{activeImage+1} / {media.length}</span>}
         </div>
-      </section>
+    </section>
       <section className="ch-product-information">
         <div className="ch-product-meta">{brand?.name&&<span>{brand.name}</span>}</div>
         <h1>{p.name}</h1>
@@ -342,18 +343,156 @@ export function ProductDetail() {
           {p.options.map(option=><Fragment key={option.id}><dt>{option.name}</dt>
             <dd>{option.values.map(value=>value.value).join(', ')}</dd></Fragment>)}</dl>}
       </section>
+      <ProductReviews productId={p.id} productName={p.name} />
       {related.length>0&&<section className="ch-related-products" id="similar-products"><h2>Similar products</h2>
         <div>{related.map(item=><Link to={'/products/'+item.slug} key={item.id}>
           <span>{productImage(item)?<img src={productImage(item)} alt=""/>:<span>COMMERCEHUB</span>}</span>
           <strong>{item.name}</strong><b>{item.variants.length?money(Math.min(...item.variants.map(value=>value.price))):'Unavailable'}</b>
         </Link>)}</div>
       </section>}
-    </section></>:!error&&<div className="ch-product-loading">{data?'Product unavailable.':'Loading product…'}</div>}
+    </section>
+    </>:!error&&<div className="ch-product-loading">{data?'Product unavailable.':'Loading product…'}</div>}
     {zoomed&&media.length>0&&<div className="ch-product-zoom" role="dialog" aria-modal="true" aria-label="Product image">
       <button aria-label="Close enlarged image" onClick={()=>setZoomed(false)}><X/></button>
       <img src={mediaUrl(media[Math.min(activeImage,media.length-1)].id)} alt={p?.name??'Product'}/></div>}
   </section></MainLayout>;
 }
+
+type ReviewOrderItem = { id: string; productId: string; productName: string };
+type ReviewOrderSummary = { id: string; status: string };
+type ReviewOrderDetail = { id: string; status: string; items: { id: string; productId: string; productName: string }[] };
+
+function ProductReviews({ productId, productName }: { productId?: string; productName: string }) {
+  const auth = useAuthContext();
+  const [result, setResult] = useState<{ totalCount: number; averageRating: number | null; items: OrderReview[] }>();
+  const [reviewsPage, setReviewsPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [filter, setFilter] = useState<'all' | 'comment' | 'media' | 1 | 2 | 3 | 4 | 5>('all');
+  const [writeOpen, setWriteOpen] = useState(false);
+  const [editingReview, setEditingReview] = useState<OrderReview | null>(null);
+  const [myReviewIds, setMyReviewIds] = useState<Set<string>>(new Set());
+  const [eligibleItems, setEligibleItems] = useState<ReviewOrderItem[]>([]);
+  const [selectedOrderItem, setSelectedOrderItem] = useState('');
+  const [rating, setRating] = useState(5);
+  const [content, setContent] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  const reload = async () => {
+    if (!productId) { setLoading(false); return; }
+    setLoading(true); setError('');
+    try { setReviewsPage(1); setResult(await reviewService.getProductReviews(productId, 1, 50)); }
+    catch (cause) { setError((cause as Error).message || 'Unable to load reviews.'); }
+    finally { setLoading(false); }
+  };
+
+  const loadMore = async () => {
+    if (!productId) return;
+    const nextPage = reviewsPage + 1;
+    try {
+      const next = await reviewService.getProductReviews(productId, nextPage, 50);
+      setResult(current => current ? { ...next, items: [...current.items, ...next.items] } : next);
+      setReviewsPage(nextPage);
+    } catch (cause) { setError((cause as Error).message || 'Unable to load more reviews.'); }
+  };
+  useEffect(() => { void reload(); }, [productId]);
+  useEffect(() => {
+    if (!auth.user || !productId) { setMyReviewIds(new Set()); return; }
+    void reviewService.getMyReviews().then(mine => setMyReviewIds(new Set(mine.items.map(item => item.id))))
+      .catch(() => setMyReviewIds(new Set()));
+  }, [auth.user, productId]);
+
+  const openReviewForm = async () => {
+    if (!auth.user) { auth.login(); return; }
+    setWriteOpen(true); setNotice('Checking completed purchases…');
+    try {
+      const page = await request<{ items: ReviewOrderSummary[] }>('/orders?page=1&pageSize=50&status=Completed');
+      const details = await Promise.all(page.items.map(order => request<ReviewOrderDetail>('/orders/' + order.id)));
+      const mine = await reviewService.getMyReviews();
+      const reviewed = new Set(mine.items.map(item => item.orderItemId));
+      const eligible = details.flatMap(order => order.status === 'Completed' ? order.items
+        .filter(item => item.productId === productId && !reviewed.has(item.id))
+        .map(item => ({ id: item.id, productId: item.productId, productName: item.productName })) : []);
+      setEligibleItems(eligible);
+      setSelectedOrderItem(eligible[0]?.id ?? '');
+      setNotice(eligible.length ? '' : 'A review can be submitted after this product is in a completed order.');
+    } catch (cause) { setNotice((cause as Error).message || 'Unable to check your completed purchases.'); }
+  };
+
+  const submitReview = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!editingReview && !selectedOrderItem) return;
+    setSaving(true); setNotice('');
+    try {
+      if (editingReview) {
+        await reviewService.updateReview(editingReview.id, rating, content);
+        setNotice('Your review has been updated.');
+      } else {
+        await reviewService.createReview(selectedOrderItem, rating, content, files);
+        setNotice('Your review has been submitted.');
+      }
+      setWriteOpen(false); setEditingReview(null); setContent(''); setFiles([]);
+      await reload();
+      const mine = await reviewService.getMyReviews();
+      setMyReviewIds(new Set(mine.items.map(item => item.id)));
+    } catch (cause) { setNotice((cause as Error).message || 'Unable to submit this review.'); }
+    finally { setSaving(false); }
+  };
+
+  const editReview = (review: OrderReview) => {
+    setEditingReview(review); setRating(review.rating); setContent(review.content); setWriteOpen(true); setNotice('');
+  };
+
+  const removeReview = async (reviewId: string) => {
+    if (!window.confirm('Delete this review and its attached media?')) return;
+    setNotice('');
+    try {
+      await reviewService.deleteReview(reviewId);
+      setNotice('Your review has been deleted.');
+      await reload();
+      const mine = await reviewService.getMyReviews();
+      setMyReviewIds(new Set(mine.items.map(item => item.id)));
+    } catch (cause) { setNotice((cause as Error).message || 'Unable to delete this review.'); }
+  };
+
+  const reviews = result?.items ?? [];
+  const filtered = reviews.filter(review => filter === 'all' || filter === 'comment' ?
+    (filter === 'all' || !!review.content.trim()) : filter === 'media' ? review.media.length > 0 : review.rating === filter);
+  const counts = [5, 4, 3, 2, 1].map(stars => reviews.filter(item => item.rating === stars).length);
+  const average = result?.averageRating ?? 0;
+  return <section className="ch-reviews" aria-labelledby="ch-reviews-title">
+    <div className="ch-reviews-heading"><div><span className="ch-eyebrow">FROM OUR COMMUNITY</span><h2 id="ch-reviews-title">Product ratings</h2></div>
+      <button className="ch-reviews-write" onClick={() => void openReviewForm()}>Write a review</button></div>
+    <div className="ch-reviews-summary"><div className="ch-reviews-score"><strong>{average.toFixed(1)}</strong><span>out of 5</span><div aria-label={`${average.toFixed(1)} out of 5 stars`}>{[1,2,3,4,5].map(star=><span key={star} className={star <= Math.round(average) ? 'is-filled' : ''}>★</span>)}</div>
+      <small>{result?.totalCount ?? 0} verified {result?.totalCount === 1 ? 'review' : 'reviews'}</small></div>
+      <div className="ch-reviews-filters"><button className={filter==='all'?'is-active':''} onClick={()=>setFilter('all')}>All ({result?.totalCount ?? 0})</button>
+        {[5,4,3,2,1].map((stars,index)=><button key={stars} className={filter===stars?'is-active':''} onClick={()=>setFilter(stars as 1|2|3|4|5)}>{stars} Star ({counts[index]})</button>)}
+        <button className={filter==='comment'?'is-active':''} onClick={()=>setFilter('comment')}>With Comments ({reviews.filter(item=>item.content.trim()).length})</button>
+        <button className={filter==='media'?'is-active':''} onClick={()=>setFilter('media')}>With Media ({reviews.filter(item=>item.media.length).length})</button></div></div>
+    {writeOpen&&<form className="ch-review-form" onSubmit={event=>void submitReview(event)}>
+      <div className="ch-review-form-title"><h3>{editingReview?'Edit your review':'Your review for '+productName}</h3><button type="button" onClick={()=>{setWriteOpen(false);setEditingReview(null);}} aria-label="Close review form">×</button></div>
+      {!editingReview&&eligibleItems.length>0&&<label>Completed purchase<select value={selectedOrderItem} onChange={event=>setSelectedOrderItem(event.target.value)}>
+        {eligibleItems.map(item=><option key={item.id} value={item.id}>{item.productName}</option>)}</select></label>}
+      <label>Rating <span className="ch-review-star-picker">{[1,2,3,4,5].map(value=><button type="button" key={value} aria-label={`${value} stars`} aria-pressed={value===rating} onClick={()=>setRating(value)}>{value<=rating?'★':'☆'}</button>)}</span></label>
+      <label>Your comments<textarea required maxLength={5000} value={content} onChange={event=>setContent(event.target.value)} placeholder="Share your experience with this product"/></label>
+      {!editingReview&&<label>Photos or video<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple onChange={event=>setFiles(Array.from(event.target.files ?? []))}/><small>Up to 5 images (10 MB each) and 1 video (100 MB).</small></label>}
+      <p role="status">{notice}</p><button className="ch-reviews-write" type="submit" disabled={saving||(!editingReview&&eligibleItems.length===0)||!content.trim()}>{saving?'Saving…':editingReview?'Save changes':'Submit review'}</button></form>}
+    {!writeOpen&&notice&&<p className="ch-review-notice" role="status">{notice}</p>}
+    {error&&<p className="ch-error" role="alert">{error}</p>}
+    {loading?<p className="ch-review-empty">Loading customer reviews…</p>:filtered.length?<div className="ch-review-list">{filtered.map(review=><article className="ch-review-card" key={review.id}>
+      <div className="ch-review-avatar" aria-hidden="true">✓</div><div className="ch-review-body"><div className="ch-review-author">Verified customer <span>Verified purchase</span></div>
+        <div className="ch-review-stars" aria-label={`${review.rating} out of 5 stars`}>{[1,2,3,4,5].map(star=><span key={star} className={star<=review.rating?'is-filled':''}>★</span>)}</div>
+        <p className="ch-review-date">{new Date(review.createdAt).toLocaleString()}</p><p className="ch-review-content">{review.content}</p>
+        {review.media.length>0&&<div className="ch-review-media">{review.media.map(media=>media.mediaType==='Image'
+          ?<a key={media.id} href={reviewService.mediaUrl(media)} target="_blank" rel="noreferrer"><img src={reviewService.mediaUrl(media)} alt={media.fileName}/></a>
+          :<video key={media.id} controls preload="metadata"><source src={reviewService.mediaUrl(media)} type={media.contentType}/></video>)}</div>}
+        {myReviewIds.has(review.id)&&<div className="ch-review-actions"><button onClick={()=>editReview(review)}>Edit review</button><button onClick={()=>void removeReview(review.id)}>Delete review</button></div>}
+      </div></article>)}{result&&result.items.length<result.totalCount&&<button className="ch-review-more" onClick={()=>void loadMore()}>Show more reviews</button>}</div>:<p className="ch-review-empty">{result?.totalCount ? 'No reviews match this filter.' : 'No reviews yet. Be the first verified customer to share your experience.'}</p>}
+  </section>;
+}
+
 export function Cart() {
   const {data,error,reload,setError}=useLoad<Cart>('/cart'); const [busy,setBusy]=useState(false);
   const catalog=useLoad<Product[]>('/catalog/products');

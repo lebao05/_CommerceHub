@@ -275,6 +275,137 @@ namespace Order.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Order.Domain.Entities.OrderReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("character varying(5000)")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid>("OrderItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_item_id");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer")
+                        .HasColumnName("rating");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_order_reviews");
+
+                    b.HasIndex("OrderItemId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_order_reviews_order_item");
+
+                    b.HasIndex("ProductId", "Created")
+                        .HasDatabaseName("ix_order_reviews_product_created");
+
+                    b.HasIndex("CustomerId", "Created")
+                        .HasDatabaseName("ix_order_reviews_customer_created");
+
+                    b.ToTable("order_reviews", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_order_reviews_content", "length(trim(content)) BETWEEN 1 AND 5000");
+
+                            t.HasCheckConstraint("ck_order_reviews_rating", "rating BETWEEN 1 AND 5");
+                        });
+                });
+
+            modelBuilder.Entity("Order.Domain.Entities.OrderReviewMedia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("media_type");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("review_id");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("storage_key");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("url");
+
+                    b.Property<DateTime?>("Updated")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_order_review_media");
+
+                    b.HasIndex("ReviewId", "DisplayOrder")
+                        .HasDatabaseName("ix_order_review_media_review_order");
+
+                    b.ToTable("order_review_media", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_order_review_media_size_positive", "size_bytes > 0");
+
+                            t.HasCheckConstraint("ck_order_review_media_type", "media_type IN ('Image', 'Video')");
+                        });
+                });
+
             modelBuilder.Entity("Order.Domain.Entities.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -427,6 +558,33 @@ namespace Order.Infrastructure.Migrations
                         .HasConstraintName("fk_payments_orders_order_id");
                 });
 
+            modelBuilder.Entity("Order.Domain.Entities.OrderReview", b =>
+                {
+                    b.HasOne("Order.Domain.Entities.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_reviews_orders_order_id");
+
+                    b.HasOne("Order.Domain.Entities.OrderItem", null)
+                        .WithMany()
+                        .HasForeignKey("OrderItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_reviews_order_items_order_item_id");
+                });
+
+            modelBuilder.Entity("Order.Domain.Entities.OrderReviewMedia", b =>
+                {
+                    b.HasOne("Order.Domain.Entities.OrderReview", null)
+                        .WithMany("Media")
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_review_media_order_reviews_review_id");
+                });
+
             modelBuilder.Entity("Order.Domain.Entities.Shipment", b =>
                 {
                     b.HasOne("Order.Domain.Entities.Order", null)
@@ -444,6 +602,11 @@ namespace Order.Infrastructure.Migrations
                     b.Navigation("Payment");
 
                     b.Navigation("Shipments");
+                });
+
+            modelBuilder.Entity("Order.Domain.Entities.OrderReview", b =>
+                {
+                    b.Navigation("Media");
                 });
 #pragma warning restore 612, 618
         }
