@@ -9,7 +9,7 @@ using Promotion.Domain;
 
 namespace Promotion.Infrastructure;
 
-public sealed class PromotionStore(NpgsqlDataSource source)
+public sealed class PromotionStore(NpgsqlDataSource source) : IPromotionRepository
 {
     public async Task InitializeAsync(CancellationToken token)
     {
@@ -28,7 +28,9 @@ public sealed class PromotionStore(NpgsqlDataSource source)
             VALUES (@id,@name,@type,@discount,@value,@min,@max,@limit,@categories,@products,@code,@start,@end,@active)
             """);
         BindRule(cmd, rule);
-        await cmd.ExecuteNonQueryAsync(token);
+        try { await cmd.ExecuteNonQueryAsync(token); }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
+        { throw new PromotionCodeConflictException(); }
     }
 
     public async Task<bool> UpdateAsync(PromotionRule rule, CancellationToken token)
@@ -40,7 +42,9 @@ public sealed class PromotionStore(NpgsqlDataSource source)
             WHERE id=@id
             """);
         BindRule(cmd, rule);
-        return await cmd.ExecuteNonQueryAsync(token) == 1;
+        try { return await cmd.ExecuteNonQueryAsync(token) == 1; }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
+        { throw new PromotionCodeConflictException(); }
     }
 
     private static void BindRule(NpgsqlCommand cmd, PromotionRule rule)

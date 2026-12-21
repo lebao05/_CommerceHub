@@ -1,8 +1,9 @@
+using Customer.Domain;
 using Npgsql;
 
-namespace Customer.API;
+namespace Customer.Infrastructure;
 
-public sealed class CustomerStore(NpgsqlDataSource dataSource)
+public sealed class CustomerStore(NpgsqlDataSource dataSource) : ICustomerRepository
 {
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
@@ -62,7 +63,7 @@ public sealed class CustomerStore(NpgsqlDataSource dataSource)
     }
 
     public async Task<CustomerProfile> UpdateProfileAsync(string identityUserId, string? initialName,
-        UpdateCustomerProfileRequest request, CancellationToken cancellationToken)
+        CustomerProfileData request, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var command = new NpgsqlCommand("""
@@ -90,7 +91,7 @@ public sealed class CustomerStore(NpgsqlDataSource dataSource)
     }
 
     public async Task<CustomerAddress?> SaveAddressAsync(string identityUserId, string? initialName,
-        Guid? id, SaveCustomerAddressRequest request, CancellationToken cancellationToken)
+        Guid? id, CustomerAddressData request, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
@@ -211,7 +212,7 @@ public sealed class CustomerStore(NpgsqlDataSource dataSource)
     }
 
     private static void AddProfileParameters(NpgsqlCommand command, string identityUserId,
-        string? initialName, UpdateCustomerProfileRequest request)
+        string? initialName, CustomerProfileData request)
     {
         command.Parameters.AddWithValue("user_id", identityUserId);
         command.Parameters.AddWithValue("initial_name", string.IsNullOrWhiteSpace(initialName) ? "" : initialName.Trim());
@@ -222,7 +223,7 @@ public sealed class CustomerStore(NpgsqlDataSource dataSource)
     }
 
     private static void AddAddressParameters(NpgsqlCommand command, Guid id, string identityUserId,
-        SaveCustomerAddressRequest request)
+        CustomerAddressData request)
     {
         command.Parameters.AddWithValue("id", id);
         command.Parameters.AddWithValue("user_id", identityUserId);
