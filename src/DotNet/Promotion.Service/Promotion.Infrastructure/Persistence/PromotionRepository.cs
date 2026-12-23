@@ -1,4 +1,5 @@
-using System.Data;
+using Promotion.Domain.Entities;
+using Promotion.Application.Abstractions;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -6,44 +7,28 @@ using Npgsql;
 using NpgsqlTypes;
 using Promotion.Application;
 using Promotion.Domain;
+using Microsoft.EntityFrameworkCore;
 
-namespace Promotion.Infrastructure;
+namespace Promotion.Infrastructure.Persistence;
 
-public sealed class PromotionStore(NpgsqlDataSource source) : IPromotionRepository
+public sealed class PromotionRepository(PromotionDbContext db) : IPromotionRepository
 {
-    public async Task InitializeAsync(CancellationToken token)
-    {
-        using var stream = typeof(PromotionStore).Assembly.GetManifestResourceStream("Promotion.Infrastructure.schema.sql")
-            ?? throw new InvalidOperationException("Promotion schema resource missing.");
-        using var reader = new StreamReader(stream);
-        await using var command = source.CreateCommand(await reader.ReadToEndAsync(token));
-        await command.ExecuteNonQueryAsync(token);
-    }
-
     public async Task CreateAsync(PromotionRule rule, CancellationToken token)
     {
-        await using var cmd = source.CreateCommand("""
-            INSERT INTO promotions(id,name,type,discount_type,discount_value,minimum_order_amount,
-              maximum_discount_amount,total_usage_limit,category_ids,product_ids,code,start_at,end_at,active)
-            VALUES (@id,@name,@type,@discount,@value,@min,@max,@limit,@categories,@products,@code,@start,@end,@active)
-            """);
-        BindRule(cmd, rule);
-        try { await cmd.ExecuteNonQueryAsync(token); }
-        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
+        db.Promotions.Add(rule);
+        try { await db.SaveChangesAsync(token); }
+        catch (DbUpdateException)
         { throw new PromotionCodeConflictException(); }
     }
 
     public async Task<bool> UpdateAsync(PromotionRule rule, CancellationToken token)
     {
-        await using var cmd = source.CreateCommand("""
-            UPDATE promotions SET name=@name,type=@type,discount_type=@discount,discount_value=@value,
-              minimum_order_amount=@min,maximum_discount_amount=@max,total_usage_limit=@limit,
-              category_ids=@categories,product_ids=@products,code=@code,start_at=@start,end_at=@end,active=@active
-            WHERE id=@id
-            """);
-        BindRule(cmd, rule);
-        try { return await cmd.ExecuteNonQueryAsync(token) == 1; }
-        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
+        var current = await db.Promotions.Include(item => item.Categories).Include(item => item.Products)
+            .SingleOrDefaultAsync(item => item.Id == rule.Id, token);
+        if (current is null) return false;
+        current.UpdateDetails(rule);
+        try { await db.SaveChangesAsync(token); return true; }
+        catch (DbUpdateException)
         { throw new PromotionCodeConflictException(); }
     }
 
@@ -67,22 +52,20 @@ public sealed class PromotionStore(NpgsqlDataSource source) : IPromotionReposito
 
     public async Task<IReadOnlyList<PromotionRule>> ListAsync(CancellationToken token)
     {
-        await using var cmd = source.CreateCommand("SELECT id,name,type,discount_type,discount_value,minimum_order_amount,maximum_discount_amount,total_usage_limit,category_ids,code,start_at,end_at,active,product_ids FROM promotions ORDER BY start_at DESC");
-        await using var reader = await cmd.ExecuteReaderAsync(token);
-        var result = new List<PromotionRule>();
-        while (await reader.ReadAsync(token)) result.Add(ReadRule(reader));
-        return result;
+        return await db.Promotions.AsNoTracking().Include(item => item.Categories).Include(item => item.Products)
+            .OrderByDescending(item => item.StartAt).ToListAsync(token);
     }
 
     public async Task<bool> SetActiveAsync(Guid id, bool active, CancellationToken token)
     {
-        await using var cmd = source.CreateCommand("UPDATE promotions SET active=@active WHERE id=@id");
-        cmd.Parameters.AddWithValue("id", id);
-        cmd.Parameters.AddWithValue("active", active);
-        return await cmd.ExecuteNonQueryAsync(token) == 1;
+        var item = await db.Promotions.FindAsync([id], token);
+        if (item is null) return false;
+        item.SetActive(active);
+        await db.SaveChangesAsync(token);
+        return true;
     }
 
-    internal async Task<PromotionReservation?> ReserveAsync(ReservePromotionRequest request,
+    internal async Task<Promotion.Application.PromotionReservation?> ReserveAsync(ReservePromotionRequest request,
         NpgsqlConnection connection, NpgsqlTransaction tx, CancellationToken token)
     {
         var code = string.IsNullOrWhiteSpace(request.Code) ? null : request.Code.Trim().ToUpperInvariant();
@@ -103,7 +86,7 @@ public sealed class PromotionStore(NpgsqlDataSource source) : IPromotionReposito
             }
         }
         var rules = new List<PromotionRule>();
-        await using (var cmd = new NpgsqlCommand("SELECT id,name,type,discount_type,discount_value,minimum_order_amount,maximum_discount_amount,total_usage_limit,category_ids,code,start_at,end_at,active,product_ids FROM promotions WHERE active", connection, tx))
+        await using (var cmd = new NpgsqlCommand("SELECT id,name,type,discount_type,discount_value,minimum_order_amount,maximum_discount_amount,total_usage_limit,ARRAY(SELECT category_id FROM promotion_categories pc WHERE pc.promotion_id=promotions.id),code,start_at,end_at,active,ARRAY(SELECT product_id FROM promotion_products pp WHERE pp.promotion_id=promotions.id) FROM promotions WHERE active", connection, tx))
         await using (var reader = await cmd.ExecuteReaderAsync(token))
             while (await reader.ReadAsync(token)) rules.Add(ReadRule(reader));
         var now = DateTime.UtcNow;
@@ -123,7 +106,7 @@ public sealed class PromotionStore(NpgsqlDataSource source) : IPromotionReposito
             if (code is not null) throw new InvalidOperationException("Coupon is invalid, ineligible or exhausted.");
             return null;
         }
-        var reservation = new PromotionReservation(Guid.NewGuid(), selected.Rule.Id, selected.Discount, now.AddMinutes(45));
+        var reservation = new Promotion.Application.PromotionReservation(Guid.NewGuid(), selected.Rule.Id, selected.Discount, now.AddMinutes(45));
         await using (var insert = new NpgsqlCommand("INSERT INTO promotion_reservations(id,promotion_id,order_id,customer_id,request_hash,discount_amount,status,expires_at) VALUES (@id,@promotion,@order,@customer,@hash,@discount,'held',@expires)", connection, tx))
         {
             insert.Parameters.AddWithValue("id", reservation.Id);
@@ -144,3 +127,9 @@ public sealed class PromotionStore(NpgsqlDataSource source) : IPromotionReposito
         r.GetFieldValue<Guid[]>(8), r.IsDBNull(9) ? null : r.GetString(9), r.GetDateTime(10), r.GetDateTime(11),
         r.GetBoolean(12), r.GetFieldValue<Guid[]>(13));
 }
+
+
+
+
+
+

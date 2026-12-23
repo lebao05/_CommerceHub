@@ -1,4 +1,5 @@
-namespace Cart.Application;
+using Cart.Application.Abstractions;
+namespace Cart.Application.Abstractions;
 
 public sealed record CatalogOption(string Name, string Value);
 public sealed record CatalogVariant(Guid VariantId, Guid ProductId, string ProductName, decimal UnitPrice,
@@ -12,3 +13,5 @@ public interface IVariantCatalog
 
 public sealed class CatalogUnavailableException(Exception innerException)
     : Exception("Merchandise is unavailable.", innerException);
+
+

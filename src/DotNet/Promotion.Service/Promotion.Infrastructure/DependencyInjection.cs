@@ -1,3 +1,5 @@
+using Promotion.Application.Abstractions;
+using Promotion.Application.IntegrationEvents;
 using System.Text.Json;
 using BuildingBlocks.Application.EventBus.Abstractions;
 using BuildingBlocks.Infrastructure.EventBusRabbitmq;
@@ -6,6 +8,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
 using Promotion.Domain;
+using Promotion.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using BuildingBlocks.Infrastructure.Outbox;
+using MediatR;
+using Promotion.Infrastructure.Eventing;
 
 namespace Promotion.Infrastructure;
 
@@ -16,10 +23,12 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("PromotionDb")
             ?? throw new InvalidOperationException("ConnectionStrings:PromotionDb is required.");
         services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
-        services.AddSingleton<PromotionStore>();
-        services.AddSingleton<IPromotionRepository>(provider => provider.GetRequiredService<PromotionStore>());
-        services.AddSingleton<PromotionWorkflow>();
-        services.AddHostedService<PromotionOutboxWorker>();
+        services.AddDbContext<PromotionDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddScoped<PromotionRepository>();
+        services.AddScoped<IPromotionRepository>(provider => provider.GetRequiredService<PromotionRepository>());
+        services.AddScoped<IPromotionOrderSessionFactory, PromotionOrderSessionFactory>();
+        services.AddMediatR(configuration => configuration.RegisterServicesFromAssembly(typeof(PromotionDecisionOutboxHandler).Assembly));
+        services.AddOutboxProcessor<PromotionDbContext>();
         if (configuration.GetValue<bool>("InitializeDatabase"))
             services.AddHostedService<PromotionDatabaseInitializer>();
         return services;
@@ -33,13 +42,18 @@ public static class DependencyInjection
                 options.PropertyNameCaseInsensitive = true;
             })
             .AddSubscription<OrderStatusChangedToSubmittedIntegrationEvent, SubmittedOrderHandler>()
-            .AddSubscription<OrderCancelledIntegrationEvent, CancelledOrderHandler>()
-            .AddSubscription<PaymentCompletedIntegrationEvent, PaidOrderHandler>()
+            .AddSubscription<OrderCancelledIntegrationEvent, PromotionOrderSettlementHandler>()
+            .AddSubscription<PaymentCompletedIntegrationEvent, PromotionOrderSettlementHandler>()
             .Services;
 }
 
-internal sealed class PromotionDatabaseInitializer(PromotionStore store) : IHostedService
+internal sealed class PromotionDatabaseInitializer(IServiceScopeFactory scopes) : IHostedService
 {
-    public Task StartAsync(CancellationToken cancellationToken) => store.InitializeAsync(cancellationToken);
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<PromotionDbContext>().Database.MigrateAsync(cancellationToken);
+    }
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
+

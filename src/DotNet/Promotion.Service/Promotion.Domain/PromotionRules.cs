@@ -1,10 +1,5 @@
+using Promotion.Domain.Entities;
 namespace Promotion.Domain;
-
-public sealed record PromotionRule(
-    Guid Id, string Name, string Type, string DiscountType, decimal DiscountValue,
-    decimal? MinimumOrderAmount, decimal? MaximumDiscountAmount, int? TotalUsageLimit,
-    Guid[] CategoryIds, string? Code, DateTime StartAt, DateTime EndAt, bool Active,
-    Guid[]? ProductIds = null);
 
 public sealed record PromotionLine(Guid ProductId, decimal UnitPrice, decimal Quantity, Guid[] CategoryIds);
 
@@ -43,3 +38,6 @@ public static class PromotionRules
         rule.StartAt.Kind == DateTimeKind.Utc && rule.EndAt.Kind == DateTimeKind.Utc &&
         (rule.Type == "coupon" ? !string.IsNullOrWhiteSpace(rule.Code) && rule.Code.Length <= 64 : rule.Code is null);
 }
+
+
+

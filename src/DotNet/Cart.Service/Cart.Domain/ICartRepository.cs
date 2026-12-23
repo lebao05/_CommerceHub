@@ -1,7 +1,7 @@
 using Cart.Domain.Entities;
 using CartEntity = Cart.Domain.Entities.Cart;
 
-namespace Cart.Application;
+namespace Cart.Domain;
 
 public interface ICartRepository
 {
@@ -12,3 +12,4 @@ public interface ICartRepository
 
     Task<bool> DeleteAsync(CartEntity cart, CancellationToken cancellationToken = default);
 }
+

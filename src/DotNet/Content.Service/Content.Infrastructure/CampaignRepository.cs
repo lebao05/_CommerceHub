@@ -1,42 +1,35 @@
-using System.Text.Json;
+using Content.Application.Abstractions;
 using Content.Domain;
-using Npgsql;
-using NpgsqlTypes;
+using Content.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace Content.Infrastructure;
 
-public sealed class CampaignRepository(NpgsqlDataSource db) : ICampaignRepository
+public sealed class CampaignRepository(ContentDbContext db) : ICampaignRepository
 {
-    public async Task InitializeAsync(CancellationToken token)
-    {
-        await using var command = db.CreateCommand("CREATE TABLE IF NOT EXISTS campaigns (id uuid PRIMARY KEY, document jsonb NOT NULL)");
-        await command.ExecuteNonQueryAsync(token);
-    }
-
-    public async Task<IReadOnlyList<Campaign>> ListAsync(CancellationToken token)
-    {
-        await using var command = db.CreateCommand("SELECT document FROM campaigns");
-        await using var reader = await command.ExecuteReaderAsync(token);
-        var result = new List<Campaign>();
-        while (await reader.ReadAsync(token))
-            result.Add(JsonSerializer.Deserialize<Campaign>(reader.GetString(0))!);
-        return result;
-    }
+    public async Task<IReadOnlyList<Campaign>> ListAsync(CancellationToken token) =>
+        await db.Campaigns.AsNoTracking().ToListAsync(token);
 
     public async Task<bool> SaveAsync(Campaign campaign, bool update, CancellationToken token)
     {
-        await using var command = db.CreateCommand(update
-            ? "UPDATE campaigns SET document=@body WHERE id=@id"
-            : "INSERT INTO campaigns(id, document) VALUES (@id,@body)");
-        command.Parameters.AddWithValue("id", campaign.Id);
-        command.Parameters.AddWithValue("body", NpgsqlDbType.Jsonb, JsonSerializer.Serialize(campaign));
-        return await command.ExecuteNonQueryAsync(token) > 0;
+        if (update)
+        {
+            var current = await db.Campaigns.FindAsync([campaign.Id], token);
+            if (current is null) return false;
+            db.Entry(current).CurrentValues.SetValues(campaign);
+        }
+        else db.Campaigns.Add(campaign);
+        await db.SaveChangesAsync(token);
+        return true;
     }
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken token)
     {
-        await using var command = db.CreateCommand("DELETE FROM campaigns WHERE id=@id");
-        command.Parameters.AddWithValue("id", id);
-        return await command.ExecuteNonQueryAsync(token) > 0;
+        var campaign = await db.Campaigns.FindAsync([id], token);
+        if (campaign is null) return false;
+        db.Campaigns.Remove(campaign);
+        await db.SaveChangesAsync(token);
+        return true;
     }
 }
+

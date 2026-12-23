@@ -3,7 +3,10 @@ using System.Text;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Promotion.Application;
+using Promotion.Application.Commands;
+using Promotion.Application.Queries;
 using Promotion.Domain;
+using Promotion.Domain.Entities;
 using Promotion.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -39,7 +42,7 @@ app.MapPost("/api/promotions", async (PromotionRule body, HttpContext context, I
     IConfiguration configuration, CancellationToken token) =>
 {
     if (!Authorized(context, configuration, "PromotionKeys:Admin")) return Results.Unauthorized();
-    var rule = Normalize(body with { Id = Guid.NewGuid() });
+    var rule = Normalize(Clone(body, Guid.NewGuid()));
     if (!PromotionRules.IsValid(rule)) return Results.BadRequest("Invalid promotion rules.");
     try
     {
@@ -53,7 +56,7 @@ app.MapPut("/api/promotions/{id:guid}", async (Guid id, PromotionRule body, Http
     IConfiguration configuration, CancellationToken token) =>
 {
     if (!Authorized(context, configuration, "PromotionKeys:Admin")) return Results.Unauthorized();
-    var rule = Normalize(body with { Id = id });
+    var rule = Normalize(Clone(body, id));
     if (!PromotionRules.IsValid(rule)) return Results.BadRequest("Invalid promotion rules.");
     try
     {
@@ -72,12 +75,15 @@ app.MapPut("/api/promotions/{id:guid}/active", async (Guid id, bool active, Http
 
 app.Run();
 
-static PromotionRule Normalize(PromotionRule rule) => rule with
-{
-    Code = string.IsNullOrWhiteSpace(rule.Code) ? null : rule.Code.Trim().ToUpperInvariant(),
-    CategoryIds = (rule.CategoryIds ?? []).Distinct().ToArray(),
-    ProductIds = (rule.ProductIds ?? []).Distinct().ToArray()
-};
+static PromotionRule Clone(PromotionRule rule, Guid id) => new(id, rule.Name, rule.Type, rule.DiscountType,
+    rule.DiscountValue, rule.MinimumOrderAmount, rule.MaximumDiscountAmount, rule.TotalUsageLimit,
+    rule.CategoryIds, rule.Code, rule.StartAt, rule.EndAt, rule.Active, rule.ProductIds);
+
+static PromotionRule Normalize(PromotionRule rule) => new(rule.Id, rule.Name, rule.Type, rule.DiscountType,
+    rule.DiscountValue, rule.MinimumOrderAmount, rule.MaximumDiscountAmount, rule.TotalUsageLimit,
+    (rule.CategoryIds ?? []).Distinct().ToArray(),
+    string.IsNullOrWhiteSpace(rule.Code) ? null : rule.Code.Trim().ToUpperInvariant(),
+    rule.StartAt, rule.EndAt, rule.Active, (rule.ProductIds ?? []).Distinct().ToArray());
 
 static bool Authorized(HttpContext context, IConfiguration configuration, string setting)
 {

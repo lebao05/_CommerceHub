@@ -1,4 +1,7 @@
-namespace Promotion.Domain;
+using Promotion.Domain.Entities;
+using Promotion.Domain;
+
+namespace Promotion.Application.Abstractions;
 
 public interface IPromotionRepository
 {
@@ -7,3 +10,5 @@ public interface IPromotionRepository
     Task<bool> UpdateAsync(PromotionRule rule, CancellationToken token);
     Task<bool> SetActiveAsync(Guid id, bool active, CancellationToken token);
 }
+
+

@@ -1,4 +1,6 @@
 using Content.Application;
+using Content.Application.Commands;
+using Content.Application.Queries;
 using MediatR;
 using Content.Domain;
 using Content.Infrastructure;

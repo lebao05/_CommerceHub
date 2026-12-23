@@ -1,4 +1,6 @@
-namespace Content.Domain;
+using Content.Domain;
+
+namespace Content.Application.Abstractions;
 
 public interface ICampaignRepository
 {
@@ -6,3 +8,4 @@ public interface ICampaignRepository
     Task<bool> SaveAsync(Campaign campaign, bool update, CancellationToken token);
     Task<bool> DeleteAsync(Guid id, CancellationToken token);
 }
+

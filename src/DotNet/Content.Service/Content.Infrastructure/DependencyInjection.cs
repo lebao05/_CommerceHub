@@ -1,8 +1,10 @@
+using Content.Application.Abstractions;
 using Content.Domain;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Npgsql;
+using Content.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace Content.Infrastructure;
 
@@ -12,17 +14,20 @@ public static class DependencyInjection
     {
         var connectionString = configuration.GetConnectionString("ContentDb")
             ?? throw new InvalidOperationException("ConnectionStrings:ContentDb is required.");
-        services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
-        services.AddSingleton<CampaignRepository>();
-        services.AddSingleton<ICampaignRepository>(provider => provider.GetRequiredService<CampaignRepository>());
-        if (configuration.GetValue<bool>("InitializeDatabase"))
-            services.AddHostedService<ContentDatabaseInitializer>();
+        services.AddDbContext<ContentDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddScoped<ICampaignRepository, CampaignRepository>();
+        if (configuration.GetValue<bool>("InitializeDatabase")) services.AddHostedService<ContentDatabaseInitializer>();
         return services;
     }
 }
 
-internal sealed class ContentDatabaseInitializer(CampaignRepository repository) : IHostedService
+internal sealed class ContentDatabaseInitializer(IServiceScopeFactory scopes) : IHostedService
 {
-    public Task StartAsync(CancellationToken cancellationToken) => repository.InitializeAsync(cancellationToken);
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ContentDbContext>().Database.MigrateAsync(cancellationToken);
+    }
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
+

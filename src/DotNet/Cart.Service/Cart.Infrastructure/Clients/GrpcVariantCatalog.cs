@@ -1,3 +1,4 @@
+using Cart.Application.Abstractions;
 using System.Globalization;
 using Cart.Application;
 using CommerceHub.Merchandise.Variants.V1;
@@ -30,3 +31,4 @@ public sealed class GrpcVariantCatalog(VariantLookup.VariantLookupClient client)
         }
     }
 }
+

@@ -2,6 +2,7 @@ namespace Cart.Domain.Entities;
 
 public sealed class Cart
 {
+    public const int MaximumItems = 100;
     private readonly List<CartItem> _items = [];
     public Guid Id { get; }
     public Guid CustomerId { get; }
@@ -35,6 +36,8 @@ public sealed class Cart
         var cart = new Cart(id, customerId, version, createdAt, updatedAt);
         foreach (var item in items)
         {
+            if (cart._items.Count >= MaximumItems)
+                throw new ArgumentException("Cart is full.", nameof(items));
             if (cart._items.Any(existing => existing.VariantId == item.VariantId))
                 throw new ArgumentException("Duplicate variant in cart.", nameof(items));
             cart._items.Add(item);
@@ -46,7 +49,11 @@ public sealed class Cart
     {
         var item = new CartItem(variantId, quantity);
         var index = _items.FindIndex(existing => existing.VariantId == variantId);
-        if (index < 0) _items.Add(item);
+        if (index < 0)
+        {
+            if (_items.Count >= MaximumItems) throw new InvalidOperationException("Cart is full.");
+            _items.Add(item);
+        }
         else _items[index] = new CartItem(variantId, checked(_items[index].Quantity + quantity));
         Touch();
     }

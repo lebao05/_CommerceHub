@@ -1,7 +1,7 @@
 using BuildingBlocks.Application.EventBus.Events;
 using Promotion.Domain;
 
-namespace Promotion.Infrastructure;
+namespace Promotion.Application.IntegrationEvents;
 
 // Wire names and properties match the Order.Service contracts.
 public sealed record OrderStatusChangedToSubmittedIntegrationEvent(Guid OrderId, Guid CustomerId,

@@ -12,5 +12,7 @@
     <PackageReference Include="Grpc.Tools" Version="2.72.0" PrivateAssets="all" />
     <Protobuf Include="../../Merchandise.Service/Merchandise.API/Protos/variant_lookup.proto" GrpcServices="Client" />
     <ProjectReference Include="../Cart.Application/Cart.Application.csproj" />
+    <ProjectReference Include="../../Order.Service/Order.Application/Order.Application.csproj" />
+    <ProjectReference Include="../../BuildingBlocks/BuildingBlocks.Infrastructure/BuildingBlocks.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

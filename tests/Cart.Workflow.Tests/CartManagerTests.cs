@@ -1,4 +1,5 @@
 using Cart.Application;
+using Cart.Domain;
 using Xunit;
 using CartEntity = Cart.Domain.Entities.Cart;
 

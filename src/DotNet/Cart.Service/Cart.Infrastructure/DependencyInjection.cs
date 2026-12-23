@@ -1,3 +1,5 @@
+using Cart.Application.Abstractions;
+using Cart.Domain;
 using Cart.Application;
 using Cart.Infrastructure.Redis;
 using Cart.Infrastructure.Clients;
@@ -6,6 +8,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
+using BuildingBlocks.Application.EventBus.Abstractions;
+using Order.Application.IntegrationEvents;
+using Cart.Infrastructure.Eventing;
 
 namespace Cart.Infrastructure;
 
@@ -26,8 +31,9 @@ public static class DependencyInjection
             return ConnectionMultiplexer.Connect(redisOptions);
         });
         services.AddSingleton<ICartRepository, RedisCartRepository>();
-        services.AddScoped<CartManager>();
+
         services.AddScoped<IVariantCatalog, GrpcVariantCatalog>();
+        services.AddScoped<OrderSubmittedCartIntegrationEventHandler>();
         var address = configuration["Services:Merchandise"];
         if (!Uri.TryCreate(address, UriKind.Absolute, out var merchandiseUri) ||
             (merchandiseUri.Scheme != Uri.UriSchemeHttp && merchandiseUri.Scheme != Uri.UriSchemeHttps))
@@ -35,4 +41,13 @@ public static class DependencyInjection
         services.AddGrpcClient<VariantLookup.VariantLookupClient>(options => options.Address = merchandiseUri);
         return services;
     }
+
+    public static IServiceCollection AddCartEventBus(this IServiceCollection services, IConfiguration configuration) =>
+        services.AddRabbitMqEventBus(configuration, "EventBus")
+            .AddSubscription<OrderSubmittedCartIntegrationEvent, OrderSubmittedCartIntegrationEventHandler>()
+            .Services;
 }
+
+
+
+

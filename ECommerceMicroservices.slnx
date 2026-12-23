@@ -1,9 +1,15 @@
 <Solution>
   <Folder Name="/src/DotNet/Content.Service/">
     <Project Path="src/DotNet/Content.Service/Content.API/Content.API.csproj" />
+    <Project Path="src/DotNet/Content.Service/Content.Application/Content.Application.csproj" />
+    <Project Path="src/DotNet/Content.Service/Content.Domain/Content.Domain.csproj" />
+    <Project Path="src/DotNet/Content.Service/Content.Infrastructure/Content.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/DotNet/Customer.Service/">
     <Project Path="src/DotNet/Customer.Service/Customer.API/Customer.API.csproj" />
+    <Project Path="src/DotNet/Customer.Service/Customer.Application/Customer.Application.csproj" />
+    <Project Path="src/DotNet/Customer.Service/Customer.Domain/Customer.Domain.csproj" />
+    <Project Path="src/DotNet/Customer.Service/Customer.Infrastructure/Customer.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/DotNet/BuildingBlocks/">
     <Project Path="src/DotNet/BuildingBlocks/BuildingBlocks.Core/BuildingBlocks.Core.csproj" />

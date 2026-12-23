@@ -47,4 +47,15 @@ public sealed class CartTests
         Assert.Throws<ArgumentException>(() =>
             CartEntity.Restore(Guid.NewGuid(), Guid.NewGuid(), 1, now, now, [item, item]));
     }
+
+    [Fact]
+    public void CartRejectsMoreThanMaximumItems()
+    {
+        var cart = CartEntity.Create(Guid.NewGuid());
+        for (var index = 0; index < CartEntity.MaximumItems; index++)
+            cart.AddItem(Guid.NewGuid(), 1);
+
+        Assert.Throws<InvalidOperationException>(() => cart.AddItem(Guid.NewGuid(), 1));
+        Assert.Equal(CartEntity.MaximumItems, cart.Items.Count);
+    }
 }

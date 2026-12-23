@@ -1,3 +1,4 @@
+using Cart.Application.Abstractions;
 using Cart.Infrastructure;
 using Cart.Application;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -6,6 +7,8 @@ using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddCartInfrastructure(builder.Configuration);
+builder.Services.AddCartApplication();
+builder.Services.AddCartEventBus(builder.Configuration);
 var authority = builder.Configuration["Authentication:Authority"];
 var audience = builder.Configuration["Authentication:Audience"];
 if (!Uri.TryCreate(authority, UriKind.Absolute, out var authorityUri) ||
@@ -53,3 +56,4 @@ app.MapGet("/health", async (IConnectionMultiplexer redis) =>
     }
 });
 app.Run();
+
