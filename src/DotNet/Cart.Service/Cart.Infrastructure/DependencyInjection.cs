@@ -8,8 +8,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using BuildingBlocks.Infrastructure.EfCore;
+using Microsoft.EntityFrameworkCore;
 using BuildingBlocks.Application.EventBus.Abstractions;
-using Order.Application.IntegrationEvents;
+using Cart.Application.IntegrationEvents;
 using Cart.Infrastructure.Eventing;
 
 namespace Cart.Infrastructure;
@@ -26,7 +27,6 @@ public static class DependencyInjection
             services.AddHostedService<CartDatabaseInitializer>();
 
         services.AddScoped<IVariantCatalog, GrpcVariantCatalog>();
-        services.AddScoped<OrderSubmittedCartIntegrationEventHandler>();
         var address = configuration["Services:Merchandise"];
         if (!Uri.TryCreate(address, UriKind.Absolute, out var merchandiseUri) ||
             (merchandiseUri.Scheme != Uri.UriSchemeHttp && merchandiseUri.Scheme != Uri.UriSchemeHttps))
@@ -46,7 +46,11 @@ internal sealed class CartDatabaseInitializer(IServiceScopeFactory scopes) : IHo
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<CartDbContext>().Database.EnsureCreatedAsync(cancellationToken);
+        var db = scope.ServiceProvider.GetRequiredService<CartDbContext>();
+        await db.Database.EnsureCreatedAsync(cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE cart_items ADD COLUMN IF NOT EXISTS product_id uuid NULL",
+            cancellationToken);
     }
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

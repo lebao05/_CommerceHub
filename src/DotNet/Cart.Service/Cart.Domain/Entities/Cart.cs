@@ -7,7 +7,7 @@ public sealed class Cart
     public Guid Id { get; }
     public Guid CustomerId { get; }
     public IReadOnlyList<CartItem> Items => _items.AsReadOnly();
-    public long Version { get; }
+    public long Version { get; private set; }
     public DateTime CreatedAt { get; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -45,25 +45,25 @@ public sealed class Cart
         return cart;
     }
 
-    public void AddItem(Guid variantId, int quantity)
+    public void AddItem(Guid productId, Guid variantId, int quantity)
     {
-        var item = new CartItem(variantId, quantity);
+        var item = new CartItem(productId, variantId, quantity);
         var index = _items.FindIndex(existing => existing.VariantId == variantId);
         if (index < 0)
         {
             if (_items.Count >= MaximumItems) throw new InvalidOperationException("Cart is full.");
             _items.Add(item);
         }
-        else _items[index] = new CartItem(variantId, checked(_items[index].Quantity + quantity));
+        else _items[index].SetQuantity(checked(_items[index].Quantity + quantity));
         Touch();
     }
 
     public bool SetQuantity(Guid variantId, int quantity)
     {
-        var item = new CartItem(variantId, quantity);
+        var item = new CartItem(null, variantId, quantity);
         var index = _items.FindIndex(existing => existing.VariantId == variantId);
         if (index < 0) return false;
-        _items[index] = item;
+        _items[index].SetQuantity(item.Quantity);
         Touch();
         return true;
     }
@@ -71,6 +71,15 @@ public sealed class Cart
     public bool RemoveItem(Guid variantId)
     {
         if (_items.RemoveAll(item => item.VariantId == variantId) == 0) return false;
+        Touch();
+        return true;
+    }
+
+    public bool RemoveItems(IReadOnlySet<Guid> productIds, IReadOnlySet<Guid> variantIds)
+    {
+        var removed = _items.RemoveAll(item => variantIds.Contains(item.VariantId) ||
+            (item.ProductId is Guid productId && productIds.Contains(productId)));
+        if (removed == 0) return false;
         Touch();
         return true;
     }
@@ -85,5 +94,6 @@ public sealed class Cart
     {
         var now = DateTime.UtcNow;
         if (now > UpdatedAt) UpdatedAt = now;
+        Version = checked(Version + 1);
     }
 }

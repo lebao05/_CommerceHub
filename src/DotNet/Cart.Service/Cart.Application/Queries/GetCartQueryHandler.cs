@@ -15,7 +15,7 @@ public sealed class GetCartQueryHandler(ICartRepository repository, IVariantCata
         var variants = await catalog.GetAsync(cart.Items.Select(item => item.VariantId).ToArray(), cancellationToken);
         var items = cart.Items.Select(item =>
         {
-            if (!variants.TryGetValue(item.VariantId, out var variant)) return new CartItemView(item.VariantId, item.Quantity, null, null, null, null, [], false, null);
+            if (!variants.TryGetValue(item.VariantId, out var variant)) return new CartItemView(item.VariantId, item.Quantity, item.ProductId, null, null, null, [], false, null);
             return new CartItemView(item.VariantId, item.Quantity, variant.ProductId, variant.ProductName, variant.UnitPrice,
                 variant.AvailableStock, variant.Options, variant.AvailableStock >= item.Quantity, variant.UnitPrice * item.Quantity);
         }).ToArray();

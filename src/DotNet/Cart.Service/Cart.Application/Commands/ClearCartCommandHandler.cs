@@ -1,19 +1,20 @@
 using MediatR;
 using Cart.Domain;
 using BuildingBlocks.Core.Domain.Shared;
+using BuildingBlocks.Core.Repositories;
 
 namespace Cart.Application.Commands;
 
-public sealed class ClearCartCommandHandler(ICartRepository repository) : IRequestHandler<ClearCartCommand, Result>
+public sealed class ClearCartCommandHandler(ICartRepository repository, IUnitOfWork unitOfWork) : IRequestHandler<ClearCartCommand, Result>
 {
-    private const int Attempts = 4;
     public async Task<Result> Handle(ClearCartCommand request, CancellationToken token)
     {
-        for (var i = 0; i < Attempts; i++)
+        var cart = await repository.GetAsync(request.CustomerId, token);
+        if (cart is not null)
         {
-            var cart = await repository.GetAsync(request.CustomerId, token);
-            if (cart is null || await repository.DeleteAsync(cart, token)) return Result.Success();
+            repository.Delete(cart);
+            await unitOfWork.SaveChangesAsync(token);
         }
-        return Result.Failure(CartErrors.ConcurrentChange);
+        return Result.Success();
     }
 }

@@ -1,7 +1,7 @@
 # Cart storage
 
 Cart.Service stores cart metadata in PostgreSQL `carts` and one row per variant
-in `cart_items`. A unique customer ID permits one active cart per customer; the
+in `cart_items`, including product and variant IDs for precise post-checkout cleanup. A unique customer ID permits one active cart per customer; the
 cart ID and version are checked on writes so concurrent updates can be retried.
 Items are deleted automatically when a cart is deleted. Prices, stock and
 product details come from Merchandise.Service. Voucher codes belong in checkout.
