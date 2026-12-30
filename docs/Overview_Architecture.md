@@ -51,7 +51,7 @@ Communication is synchronous (REST/gRPC) for request/response calls through the 
 | 1 | **Order.Service** | ✅ Scaffolded | Order creation, order lifecycle (PENDING → CONFIRMED → SHIPPED → DELIVERED), saga orchestration for checkout, compensation on failure |
 | 2 | **Payment.Service** | ✅ Scaffolded | Payment provider abstraction (`IPaymentProvider`), charge/refund, idempotent webhook handling |
 | 3 | **Merchandise.Service** | ✅ Scaffolded | Product catalog API; single host for Catalog, Inventory, and Review/Rating modules. Inventory and Review business APIs are not implemented yet. |
-| 4 | **Cart.Service** | 📐 Designed | Shopping cart, cart items, price snapshot, Redis-backed — use cases in `docs/use-cases/04-cart-service-usecases.md` |
+| 4 | **Cart.Service** | 📐 Designed | Shopping cart and cart items, PostgreSQL-backed — use cases in `docs/use-cases/04-cart-service-usecases.md` |
 | 5 | **Identity.Service** | 📐 Designed | Registration, login, JWT/OAuth2/OIDC, refresh tokens, roles — fully designed in `docs/IDENTITY-AND-GATEWAY-DESIGN.md` (Duende IdentityServer) |
 | 7 | **Search.Service** | 📐 Designed | Full-text search via Elasticsearch/OpenSearch, indexed from ProductUpdated events — use cases in `docs/use-cases/03-search-service-usecases.md` |
 | 8 | **ApiGateway** (Ocelot) | 📐 Designed | Routing, JWT validation, rate limiting, correlation ID, circuit breaker — full design in `docs/IDENTITY-AND-GATEWAY-DESIGN.md` |
