@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using BuildingBlocks.Infrastructure.Outbox;
 using MediatR;
 using Promotion.Infrastructure.Eventing;
+using BuildingBlocks.Infrastructure.EfCore;
 
 namespace Promotion.Infrastructure;
 
@@ -24,6 +25,7 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException("ConnectionStrings:PromotionDb is required.");
         services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
         services.AddDbContext<PromotionDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddUnitOfWork<PromotionDbContext>();
         services.AddScoped<PromotionRepository>();
         services.AddScoped<IPromotionRepository>(provider => provider.GetRequiredService<PromotionRepository>());
         services.AddScoped<IPromotionOrderSessionFactory, PromotionOrderSessionFactory>();

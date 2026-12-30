@@ -15,24 +15,17 @@ public sealed class PostgresCartRepository(CartDbContext db) : ICartRepository
             AsUtc(row.UpdatedAt), row.Items.Select(x => new CartItem(x.VariantId, x.Quantity)));
     }
 
-    public async Task<CartEntity?> SaveAsync(CartEntity cart, CancellationToken cancellationToken = default)
+    public async Task<CartEntity?> TrySaveAsync(CartEntity cart, CancellationToken cancellationToken = default)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var nextVersion = checked(cart.Version + 1);
         if (cart.Version == 0)
         {
-            db.Carts.Add(new CartRow
-            {
-                Id = cart.Id, CustomerId = cart.CustomerId, Version = nextVersion,
-                CreatedAt = cart.CreatedAt, UpdatedAt = cart.UpdatedAt,
-                Items = cart.Items.Select(x => new CartItemRow { CartId = cart.Id, VariantId = x.VariantId, Quantity = x.Quantity }).ToList()
-            });
-            try { await db.SaveChangesAsync(cancellationToken); }
-            catch (DbUpdateException)
-            {
-                db.ChangeTracker.Clear();
-                return null;
-            }
+            var inserted = await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO carts (id, customer_id, version, created_at, updated_at)
+                VALUES ({cart.Id}, {cart.CustomerId}, {nextVersion}, {cart.CreatedAt}, {cart.UpdatedAt})
+                ON CONFLICT (customer_id) DO NOTHING
+                """, cancellationToken);
+            if (inserted != 1) return null;
         }
         else
         {
@@ -41,11 +34,8 @@ public sealed class PostgresCartRepository(CartDbContext db) : ICartRepository
                     .SetProperty(x => x.UpdatedAt, cart.UpdatedAt), cancellationToken);
             if (changed != 1) return null;
             await db.Items.Where(x => x.CartId == cart.Id).ExecuteDeleteAsync(cancellationToken);
-            db.Items.AddRange(cart.Items.Select(x => new CartItemRow { CartId = cart.Id, VariantId = x.VariantId, Quantity = x.Quantity }));
-            await db.SaveChangesAsync(cancellationToken);
         }
-        await transaction.CommitAsync(cancellationToken);
-        db.ChangeTracker.Clear();
+        db.Items.AddRange(cart.Items.Select(x => new CartItemRow { CartId = cart.Id, VariantId = x.VariantId, Quantity = x.Quantity }));
         return CartEntity.Restore(cart.Id, cart.CustomerId, nextVersion, cart.CreatedAt, cart.UpdatedAt, cart.Items);
     }
 

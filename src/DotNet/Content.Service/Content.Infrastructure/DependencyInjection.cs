@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Content.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using BuildingBlocks.Infrastructure.EfCore;
 
 namespace Content.Infrastructure;
 
@@ -15,6 +16,7 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("ContentDb")
             ?? throw new InvalidOperationException("ConnectionStrings:ContentDb is required.");
         services.AddDbContext<ContentDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddUnitOfWork<ContentDbContext>();
         services.AddScoped<ICampaignRepository, CampaignRepository>();
         if (configuration.GetValue<bool>("InitializeDatabase")) services.AddHostedService<ContentDatabaseInitializer>();
         return services;

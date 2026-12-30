@@ -6,8 +6,8 @@ using Cart.Infrastructure.Clients;
 using CommerceHub.Merchandise.Variants.V1;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
+using BuildingBlocks.Infrastructure.EfCore;
 using BuildingBlocks.Application.EventBus.Abstractions;
 using Order.Application.IntegrationEvents;
 using Cart.Infrastructure.Eventing;
@@ -20,7 +20,7 @@ public static class DependencyInjection
     {
         var connectionString = configuration.GetConnectionString("CartDb")
             ?? throw new InvalidOperationException("ConnectionStrings:CartDb is required.");
-        services.AddDbContext<CartDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddPostgresDbContext<CartDbContext>(connectionString);
         services.AddScoped<ICartRepository, PostgresCartRepository>();
         if (configuration.GetValue<bool>("InitializeDatabase"))
             services.AddHostedService<CartDatabaseInitializer>();

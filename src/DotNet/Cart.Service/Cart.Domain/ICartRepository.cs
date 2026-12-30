@@ -7,8 +7,8 @@ public interface ICartRepository
 {
     Task<CartEntity?> GetAsync(Guid customerId, CancellationToken cancellationToken = default);
 
-    // Returns the saved cart with its new version, or null if another writer changed it.
-    Task<CartEntity?> SaveAsync(CartEntity cart, CancellationToken cancellationToken = default);
+    // Applies the cart's version-checked changes and returns its next version, or null on conflict.
+    Task<CartEntity?> TrySaveAsync(CartEntity cart, CancellationToken cancellationToken = default);
 
     Task<bool> DeleteAsync(CartEntity cart, CancellationToken cancellationToken = default);
 }

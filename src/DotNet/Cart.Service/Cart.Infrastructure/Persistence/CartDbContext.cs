@@ -1,9 +1,10 @@
 using Cart.Domain.Entities;
+using BuildingBlocks.Infrastructure.EfCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cart.Infrastructure.Persistence;
 
-public sealed class CartDbContext(DbContextOptions<CartDbContext> options) : DbContext(options)
+public sealed class CartDbContext(DbContextOptions<CartDbContext> options) : AppDbContextBase(options)
 {
     public DbSet<CartRow> Carts => Set<CartRow>();
     public DbSet<CartItemRow> Items => Set<CartItemRow>();

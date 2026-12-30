@@ -7,5 +7,6 @@
   <ItemGroup>
     <PackageReference Include="MediatR" Version="14.2.0" />
     <ProjectReference Include="../Cart.Domain/Cart.Domain.csproj" />
+    <ProjectReference Include="../../BuildingBlocks/BuildingBlocks.Core/BuildingBlocks.Core.csproj" />
   </ItemGroup>
 </Project>

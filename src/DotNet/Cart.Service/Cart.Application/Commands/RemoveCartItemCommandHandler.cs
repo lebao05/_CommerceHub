@@ -1,21 +1,22 @@
 using MediatR;
 using Cart.Domain;
+using BuildingBlocks.Core.Domain.Shared;
 
 namespace Cart.Application.Commands;
 
-public sealed class RemoveCartItemCommandHandler(ICartRepository repository) : IRequestHandler<RemoveCartItemCommand, CartChange>
+public sealed class RemoveCartItemCommandHandler(ICartRepository repository) : IRequestHandler<RemoveCartItemCommand, Result>
 {
     private const int Attempts = 4;
-    public async Task<CartChange> Handle(RemoveCartItemCommand request, CancellationToken token)
+    public async Task<Result> Handle(RemoveCartItemCommand request, CancellationToken token)
     {
-        if (request.VariantId == Guid.Empty) return new(CartChangeStatus.InvalidInput);
+        if (request.VariantId == Guid.Empty) return Result.Failure(CartErrors.InvalidInput);
         for (var i = 0; i < Attempts; i++)
         {
             var cart = await repository.GetAsync(request.CustomerId, token);
-            if (cart is null || !cart.RemoveItem(request.VariantId)) return new(CartChangeStatus.ItemNotFound);
-            var saved = await repository.SaveAsync(cart, token);
-            if (saved is not null) return new(CartChangeStatus.Success, saved.Id, saved.Version);
+            if (cart is null || !cart.RemoveItem(request.VariantId)) return Result.Failure(CartErrors.ItemNotFound);
+            var saved = await repository.TrySaveAsync(cart, token);
+            if (saved is not null) return Result.Success();
         }
-        return new(CartChangeStatus.Conflict);
+        return Result.Failure(CartErrors.ConcurrentChange);
     }
 }
