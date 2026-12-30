@@ -5,7 +5,6 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Order.Application.Abstractions;
-using Order.Infrastructure.Behaviors;
 using Order.Infrastructure.Clients;
 using Order.Infrastructure.Eventing;
 using Order.Infrastructure.FileStorage;
@@ -26,10 +25,7 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException(
                 "ConnectionStrings:OrderDb must be configured for the Order service.");
 
-        services.AddPostgresDbContext<OrderDbContext>(
-            connectionString,
-            registerDefaultTransactionBehavior: false);
-        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(OrderTransactionBehavior<,>));
+        services.AddPostgresDbContext<OrderDbContext>(connectionString);
         services.AddOutboxProcessor<OrderDbContext>();
         services.AddAwsS3FileStorage(configuration);
         services.AddScoped<IOrderFileStorage, OrderFileStorage>();

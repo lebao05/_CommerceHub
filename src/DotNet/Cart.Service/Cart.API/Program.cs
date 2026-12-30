@@ -1,11 +1,15 @@
+using Cart.Application.Abstractions;
 using Cart.Infrastructure;
 using Cart.Application;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
-using StackExchange.Redis;
+using Cart.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddCartInfrastructure(builder.Configuration);
+builder.Services.AddCartApplication();
+builder.Services.AddCartEventBus(builder.Configuration);
 var authority = builder.Configuration["Authentication:Authority"];
 var audience = builder.Configuration["Authentication:Audience"];
 if (!Uri.TryCreate(authority, UriKind.Absolute, out var authorityUri) ||
@@ -30,7 +34,7 @@ var app = builder.Build();
 app.Use(async (context, next) =>
 {
     try { await next(context); }
-    catch (Exception exception) when (exception is RedisException or CatalogUnavailableException)
+    catch (CatalogUnavailableException)
     {
         if (context.Response.HasStarted) throw;
         context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
@@ -40,16 +44,10 @@ app.Use(async (context, next) =>
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapGet("/health", async (IConnectionMultiplexer redis) =>
+app.MapGet("/health", async (CartDbContext db) =>
 {
-    try
-    {
-        await redis.GetDatabase().PingAsync();
-        return Results.Ok();
-    }
-    catch (RedisException)
-    {
-        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-    }
+    try { return await db.Database.CanConnectAsync() ? Results.Ok() : Results.StatusCode(503); }
+    catch (Exception) { return Results.StatusCode(503); }
 });
 app.Run();
+

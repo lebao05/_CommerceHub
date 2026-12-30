@@ -1,5 +1,6 @@
 using BuildingBlocks.Application.EventBus.Abstractions;
 using BuildingBlocks.Infrastructure.EfCore;
+using Cart.Application.IntegrationEvents;
 using MediatR;
 using Order.Application.IntegrationEvents;
 using Order.Domain.Events;
@@ -36,6 +37,12 @@ public sealed class OrderSagaDomainEventHandler
                     new OrderStatusChangedToSubmittedIntegrationEvent(submitted.OrderId, submitted.CustomerId,
                         submitted.CouponCode, submitted.Lines.Select(line => new PromotionOrderLine(
                             line.ProductId, line.UnitPrice, line.Quantity, line.CategoryIds)).ToArray()));
+                await _eventBus.PublishAsync(
+                    new OrderSubmittedCartIntegrationEvent(
+                        submitted.OrderId,
+                        submitted.CustomerId,
+                        submitted.CartLines.Select(line => line.ProductId).Distinct().ToArray(),
+                        submitted.CartLines.Select(line => line.VariantId).Distinct().ToArray()));
                 break;
 
             case OrderStatusChangedToAwaitingValidationDomainEvent awaitingValidation:

@@ -1,4 +1,8 @@
 using Cart.Application;
+using Cart.Application.Commands;
+using Cart.Application.Queries;
+using BuildingBlocks.Infrastructure.Responses;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,39 +14,27 @@ public sealed record SetCartQuantityRequest(int Quantity);
 [ApiController]
 [Authorize(Policy = "customer")]
 [Route("api/cart")]
-public sealed class CartController(CartManager carts) : ControllerBase
+public sealed class CartController(ISender sender) : ControllerBase
 {
     private Guid CustomerId => Guid.Parse(User.FindFirst("sub")!.Value);
 
     [HttpGet]
-    public async Task<IActionResult> Get(CancellationToken token) => Ok(await carts.GetAsync(CustomerId, token));
+    public async Task<IResult> Get(CancellationToken token) =>
+        (await sender.Send(new GetCartQuery(CustomerId), token)).ToHttpResult(cart => Results.Ok(cart));
 
     [HttpPost("items")]
-    public async Task<IActionResult> Add(AddCartItemRequest request, CancellationToken token)
-    {
-        var result = await carts.AddAsync(CustomerId, request.VariantId, request.Quantity, token);
-        return ChangeResult(result);
-    }
+    public async Task<IResult> Add(AddCartItemRequest request, CancellationToken token) =>
+        (await sender.Send(new AddCartItemCommand(CustomerId, request.VariantId, request.Quantity), token)).ToHttpResult();
 
     [HttpPost("items/{variantId:guid}/quantity")]
-    public async Task<IActionResult> SetQuantity(Guid variantId, SetCartQuantityRequest request, CancellationToken token) =>
-        ChangeResult(await carts.SetQuantityAsync(CustomerId, variantId, request.Quantity, token));
+    public async Task<IResult> SetQuantity(Guid variantId, SetCartQuantityRequest request, CancellationToken token) =>
+        (await sender.Send(new SetCartQuantityCommand(CustomerId, variantId, request.Quantity), token)).ToHttpResult();
 
     [HttpDelete("items/{variantId:guid}")]
-    public async Task<IActionResult> Remove(Guid variantId, CancellationToken token) =>
-        ChangeResult(await carts.RemoveAsync(CustomerId, variantId, token));
+    public async Task<IResult> Remove(Guid variantId, CancellationToken token) =>
+        (await sender.Send(new RemoveCartItemCommand(CustomerId, variantId), token)).ToHttpResult();
 
     [HttpDelete]
-    public async Task<IActionResult> Clear(CancellationToken token) =>
-        ChangeResult(await carts.ClearAsync(CustomerId, token));
-
-    private IActionResult ChangeResult(CartChange result) => result.Status switch
-    {
-        CartChangeStatus.Success => NoContent(),
-        CartChangeStatus.InvalidInput => BadRequest(new { error = "Invalid variant, quantity, or cart size." }),
-        CartChangeStatus.VariantUnavailable => NotFound(new { error = "Variant unavailable." }),
-        CartChangeStatus.InsufficientStock => Conflict(new { error = "Insufficient stock." }),
-        CartChangeStatus.ItemNotFound => NotFound(new { error = "Cart item not found." }),
-        _ => Conflict(new { error = "Cart changed concurrently. Retry the request." })
-    };
+    public async Task<IResult> Clear(CancellationToken token) =>
+        (await sender.Send(new ClearCartCommand(CustomerId), token)).ToHttpResult();
 }
