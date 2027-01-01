@@ -1,7 +1,7 @@
 using Cart.Domain.Entities;
 using CartEntity = Cart.Domain.Entities.Cart;
 
-namespace Cart.Domain;
+namespace Cart.Application.Abstractions;
 
 public interface ICartRepository
 {
@@ -9,4 +9,3 @@ public interface ICartRepository
     void Add(CartEntity cart);
     void Delete(CartEntity cart);
 }
-

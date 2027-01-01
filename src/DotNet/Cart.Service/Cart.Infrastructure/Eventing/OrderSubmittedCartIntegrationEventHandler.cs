@@ -1,4 +1,5 @@
 using BuildingBlocks.Application.EventBus.Abstractions;
+using Cart.Application.Abstractions;
 using Cart.Domain;
 using BuildingBlocks.Core.Repositories;
 using Cart.Application.IntegrationEvents;
