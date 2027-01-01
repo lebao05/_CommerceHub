@@ -1,6 +1,6 @@
 namespace Customer.API.Contracts;
 
-public sealed record SaveCustomerAddressRequest(
+public sealed record UpdateCustomerAddressRequest(
     string Label,
     string RecipientName,
     string Phone,
