@@ -1,10 +1,4 @@
-namespace Customer.Application;
-
-public sealed record UpdateCustomerProfileRequest(
-    string? FullName,
-    string? Phone,
-    string? Gender,
-    DateOnly? DateOfBirth);
+namespace Customer.API.Contracts;
 
 public sealed record SaveCustomerAddressRequest(
     string Label,
