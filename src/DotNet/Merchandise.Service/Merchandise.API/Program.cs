@@ -9,6 +9,7 @@ using Merchandise.Infrastructure;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Merchandise.API.Grpc;
 using Merchandise.Infrastructure.Eventing;
+using Merchandise.Application.IntegrationEvents;
 
 var builder = WebApplication.CreateBuilder(args);
 

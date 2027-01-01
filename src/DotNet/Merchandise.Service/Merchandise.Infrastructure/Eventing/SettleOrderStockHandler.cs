@@ -1,4 +1,5 @@
 using BuildingBlocks.Application.EventBus.Abstractions;
+using Merchandise.Application.IntegrationEvents;
 using Merchandise.Domain.Entities;
 using Merchandise.Domain.Enums;
 using Merchandise.Infrastructure.Persistence;

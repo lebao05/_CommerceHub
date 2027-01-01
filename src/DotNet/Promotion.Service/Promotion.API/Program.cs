@@ -8,6 +8,7 @@ using Promotion.Application.Queries;
 using Promotion.Domain;
 using Promotion.Domain.Entities;
 using Promotion.Infrastructure;
+using PromotionEntity = global::Promotion.Domain.Entities.Promotion;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddPromotionApplication();
@@ -38,7 +39,7 @@ app.MapGet("/api/promotions", async (HttpContext context, ISender sender, IConfi
         ? Results.Ok(await sender.Send(new ListPromotionsQuery(), token))
         : Results.Unauthorized());
 
-app.MapPost("/api/promotions", async (PromotionRule body, HttpContext context, ISender sender,
+app.MapPost("/api/promotions", async (PromotionEntity body, HttpContext context, ISender sender,
     IConfiguration configuration, CancellationToken token) =>
 {
     if (!Authorized(context, configuration, "PromotionKeys:Admin")) return Results.Unauthorized();
@@ -52,7 +53,7 @@ app.MapPost("/api/promotions", async (PromotionRule body, HttpContext context, I
     catch (PromotionCodeConflictException) { return Results.Conflict("Coupon code already exists."); }
 });
 
-app.MapPut("/api/promotions/{id:guid}", async (Guid id, PromotionRule body, HttpContext context, ISender sender,
+app.MapPut("/api/promotions/{id:guid}", async (Guid id, PromotionEntity body, HttpContext context, ISender sender,
     IConfiguration configuration, CancellationToken token) =>
 {
     if (!Authorized(context, configuration, "PromotionKeys:Admin")) return Results.Unauthorized();
@@ -75,14 +76,14 @@ app.MapPut("/api/promotions/{id:guid}/active", async (Guid id, bool active, Http
 
 app.Run();
 
-static PromotionRule Clone(PromotionRule rule, Guid id) => new(id, rule.Name, rule.Type, rule.DiscountType,
+static PromotionEntity Clone(PromotionEntity rule, Guid id) => new(id, rule.Name, rule.Type, rule.DiscountType,
     rule.DiscountValue, rule.MinimumOrderAmount, rule.MaximumDiscountAmount, rule.TotalUsageLimit,
     rule.CategoryIds, rule.Code, rule.StartAt, rule.EndAt, rule.Active, rule.ProductIds);
 
-static PromotionRule Normalize(PromotionRule rule) => new(rule.Id, rule.Name, rule.Type, rule.DiscountType,
+static PromotionEntity Normalize(PromotionEntity rule) => new(rule.Id, rule.Name, rule.Type, rule.DiscountType,
     rule.DiscountValue, rule.MinimumOrderAmount, rule.MaximumDiscountAmount, rule.TotalUsageLimit,
     (rule.CategoryIds ?? []).Distinct().ToArray(),
-    string.IsNullOrWhiteSpace(rule.Code) ? null : rule.Code.Trim().ToUpperInvariant(),
+    string.IsNullOrWhiteSpace(rule.Code) ? string.Empty : rule.Code.Trim().ToUpperInvariant(),
     rule.StartAt, rule.EndAt, rule.Active, (rule.ProductIds ?? []).Distinct().ToArray());
 
 static bool Authorized(HttpContext context, IConfiguration configuration, string setting)

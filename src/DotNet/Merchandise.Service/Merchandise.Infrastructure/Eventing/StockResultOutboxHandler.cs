@@ -2,6 +2,7 @@ using BuildingBlocks.Application.EventBus.Events;
 using BuildingBlocks.Application.EventBus.Abstractions;
 using BuildingBlocks.Infrastructure.EfCore;
 using MediatR;
+using Merchandise.Application.IntegrationEvents;
 
 namespace Merchandise.Infrastructure.Eventing;
 

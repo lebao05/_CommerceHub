@@ -1,5 +1,6 @@
 using BuildingBlocks.Application.EventBus.Abstractions;
 using BuildingBlocks.Infrastructure.Outbox;
+using Merchandise.Application.IntegrationEvents;
 using Merchandise.Domain.Entities;
 using Merchandise.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;

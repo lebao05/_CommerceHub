@@ -10,10 +10,10 @@ using Npgsql;
 using Promotion.Domain;
 using Promotion.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using BuildingBlocks.Infrastructure.Outbox;
-using MediatR;
-using Promotion.Infrastructure.Eventing;
 using BuildingBlocks.Infrastructure.EfCore;
+using BuildingBlocks.Infrastructure.Outbox;
+using Promotion.Infrastructure.Eventing;
+using MediatR;
 
 namespace Promotion.Infrastructure;
 
@@ -26,11 +26,10 @@ public static class DependencyInjection
         services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
         services.AddDbContext<PromotionDbContext>(options => options.UseNpgsql(connectionString));
         services.AddUnitOfWork<PromotionDbContext>();
+        services.AddOutboxProcessor<PromotionDbContext>();
+        services.AddMediatR(options => options.RegisterServicesFromAssembly(typeof(PromotionDecisionEventHandler).Assembly));
         services.AddScoped<PromotionRepository>();
         services.AddScoped<IPromotionRepository>(provider => provider.GetRequiredService<PromotionRepository>());
-        services.AddScoped<IPromotionOrderSessionFactory, PromotionOrderSessionFactory>();
-        services.AddMediatR(configuration => configuration.RegisterServicesFromAssembly(typeof(PromotionDecisionOutboxHandler).Assembly));
-        services.AddOutboxProcessor<PromotionDbContext>();
         if (configuration.GetValue<bool>("InitializeDatabase"))
             services.AddHostedService<PromotionDatabaseInitializer>();
         return services;
@@ -45,7 +44,6 @@ public static class DependencyInjection
             })
             .AddSubscription<OrderStatusChangedToSubmittedIntegrationEvent, SubmittedOrderHandler>()
             .AddSubscription<OrderCancelledIntegrationEvent, PromotionOrderSettlementHandler>()
-            .AddSubscription<PaymentCompletedIntegrationEvent, PromotionOrderSettlementHandler>()
             .Services;
 }
 

@@ -1,4 +1,5 @@
 using Promotion.Domain.Entities;
+using PromotionEntity = global::Promotion.Domain.Entities.Promotion;
 using Promotion.Application.Abstractions;
 using MediatR;
 using Promotion.Domain;
@@ -6,9 +7,9 @@ using Promotion.Domain;
 namespace Promotion.Application.Queries;
 
 public sealed class ListPromotionsQueryHandler(IPromotionRepository promotions)
-    : IRequestHandler<ListPromotionsQuery, IReadOnlyList<PromotionRule>>
+    : IRequestHandler<ListPromotionsQuery, IReadOnlyList<PromotionEntity>>
 {
-    public Task<IReadOnlyList<PromotionRule>> Handle(ListPromotionsQuery request, CancellationToken token) =>
+    public Task<IReadOnlyList<PromotionEntity>> Handle(ListPromotionsQuery request, CancellationToken token) =>
         promotions.ListAsync(token);
 }
 

@@ -2,7 +2,7 @@ using BuildingBlocks.Core.Domain;
 
 namespace Promotion.Domain.Entities;
 
-public sealed class PromotionRule : EntityRootBase
+public sealed class Promotion : EntityRootBase
 {
     public string Name { get; private set; } = string.Empty;
     public string Type { get; private set; } = string.Empty;
@@ -16,16 +16,16 @@ public sealed class PromotionRule : EntityRootBase
     public IReadOnlyCollection<PromotionCategory> Categories => _categories.AsReadOnly();
     public IReadOnlyCollection<PromotionProduct> Products => _products.AsReadOnly();
     public Guid[] CategoryIds => _categories.Select(link => link.CategoryId).ToArray();
-    public string? Code { get; private set; }
+    public string Code { get; private set; } = string.Empty;
     public DateTime StartAt { get; private set; }
     public DateTime EndAt { get; private set; }
     public bool Active { get; private set; }
     public Guid[] ProductIds => _products.Select(link => link.ProductId).ToArray();
 
-    private PromotionRule() { }
-    public PromotionRule(Guid id, string name, string type, string discountType, decimal discountValue,
+    private Promotion() { }
+    public Promotion(Guid id, string name, string type, string discountType, decimal discountValue,
         decimal? minimumOrderAmount, decimal? maximumDiscountAmount, int? totalUsageLimit,
-        Guid[] categoryIds, string? code, DateTime startAt, DateTime endAt, bool active, Guid[]? productIds = null)
+        Guid[] categoryIds, string code, DateTime startAt, DateTime endAt, bool active, Guid[]? productIds = null)
     {
         Id = id; Name = name; Type = type; DiscountType = discountType; DiscountValue = discountValue;
         MinimumOrderAmount = minimumOrderAmount; MaximumDiscountAmount = maximumDiscountAmount;
@@ -35,9 +35,14 @@ public sealed class PromotionRule : EntityRootBase
         foreach (var productId in productIds ?? []) _products.Add(new PromotionProduct(id, productId));
     }
 
-    public void SetActive(bool active) { Active = active; Updated = DateTime.UtcNow; }
+    public void SetActive(bool active)
+    {
+        if (Active == active) return;
+        Active = active;
+        Updated = DateTime.UtcNow;
+    }
 
-    public void UpdateDetails(PromotionRule value)
+    public void UpdateDetails(Promotion value)
     {
         Name = value.Name; Type = value.Type; DiscountType = value.DiscountType; DiscountValue = value.DiscountValue;
         MinimumOrderAmount = value.MinimumOrderAmount; MaximumDiscountAmount = value.MaximumDiscountAmount;

@@ -5,7 +5,7 @@ public sealed record PromotionLine(Guid ProductId, decimal UnitPrice, decimal Qu
 
 public static class PromotionRules
 {
-    public static decimal Calculate(PromotionRule rule, IReadOnlyList<PromotionLine> lines, DateTime now)
+    public static decimal Calculate(global::Promotion.Domain.Entities.Promotion rule, IReadOnlyList<PromotionLine> lines, DateTime now)
     {
         if (!rule.Active || now < rule.StartAt || now >= rule.EndAt || lines.Count == 0 ||
             lines.Any(line => line.UnitPrice < 0 || line.Quantity <= 0)) return 0;
@@ -26,7 +26,7 @@ public static class PromotionRules
             rule.MaximumDiscountAmount ?? decimal.MaxValue)));
     }
 
-    public static bool IsValid(PromotionRule rule) =>
+    public static bool IsValid(global::Promotion.Domain.Entities.Promotion rule) =>
         !string.IsNullOrWhiteSpace(rule.Name) && rule.Name.Length <= 160 &&
         rule.Type is "coupon" or "automatic" or "flash_sale" &&
         rule.DiscountType is "percentage" or "fixed_amount" && rule.DiscountValue > 0 &&
@@ -36,7 +36,7 @@ public static class PromotionRules
         (rule.ProductIds ?? []).All(id => id != Guid.Empty) &&
         rule.CategoryIds.All(id => id != Guid.Empty) &&
         rule.StartAt.Kind == DateTimeKind.Utc && rule.EndAt.Kind == DateTimeKind.Utc &&
-        (rule.Type == "coupon" ? !string.IsNullOrWhiteSpace(rule.Code) && rule.Code.Length <= 64 : rule.Code is null);
+        !string.IsNullOrWhiteSpace(rule.Code) && rule.Code.Length <= 64;
 }
 
 
