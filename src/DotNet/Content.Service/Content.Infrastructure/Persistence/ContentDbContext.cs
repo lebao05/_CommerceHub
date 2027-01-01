@@ -13,6 +13,8 @@ public sealed class ContentDbContext(DbContextOptions<ContentDbContext> options)
         campaign.ToTable("campaigns");
         campaign.HasKey(item => item.Id);
         campaign.Property(item => item.Id).HasColumnName("id");
+        campaign.Ignore(item => item.Created);
+        campaign.Ignore(item => item.Updated);
         campaign.Property(item => item.Kind).HasColumnName("kind").HasMaxLength(16).IsRequired();
         campaign.Property(item => item.Title).HasColumnName("title").HasMaxLength(160).IsRequired();
         campaign.Property(item => item.Description).HasColumnName("description").HasMaxLength(2000).IsRequired();

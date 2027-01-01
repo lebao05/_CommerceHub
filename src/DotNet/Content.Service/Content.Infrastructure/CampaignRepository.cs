@@ -19,7 +19,6 @@ public sealed class CampaignRepository(ContentDbContext db) : ICampaignRepositor
             db.Entry(current).CurrentValues.SetValues(campaign);
         }
         else db.Campaigns.Add(campaign);
-        await db.SaveChangesAsync(token);
         return true;
     }
 
@@ -28,7 +27,6 @@ public sealed class CampaignRepository(ContentDbContext db) : ICampaignRepositor
         var campaign = await db.Campaigns.FindAsync([id], token);
         if (campaign is null) return false;
         db.Campaigns.Remove(campaign);
-        await db.SaveChangesAsync(token);
         return true;
     }
 }
