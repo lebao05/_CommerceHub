@@ -1,4 +1,5 @@
 using MediatR;
+using Cart.Application.Abstractions;
 using Cart.Domain;
 using BuildingBlocks.Core.Domain.Shared;
 using BuildingBlocks.Core.Repositories;

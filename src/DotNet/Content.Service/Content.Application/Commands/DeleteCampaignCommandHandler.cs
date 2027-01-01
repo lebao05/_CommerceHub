@@ -1,13 +1,19 @@
 using Content.Application.Abstractions;
 using Content.Domain;
+using BuildingBlocks.Core.Domain.Shared;
+using BuildingBlocks.Core.Repositories;
 using MediatR;
 
 namespace Content.Application.Commands;
 
-public sealed class DeleteCampaignCommandHandler(ICampaignRepository campaigns)
-    : IRequestHandler<DeleteCampaignCommand, bool>
+public sealed class DeleteCampaignCommandHandler(ICampaignRepository campaigns, IUnitOfWork unitOfWork)
+    : IRequestHandler<DeleteCampaignCommand, Result>
 {
-    public Task<bool> Handle(DeleteCampaignCommand request, CancellationToken token) =>
-        campaigns.DeleteAsync(request.Id, token);
+    public async Task<Result> Handle(DeleteCampaignCommand request, CancellationToken token)
+    {
+        if (!await campaigns.DeleteAsync(request.Id, token)) return Result.Failure(ContentErrors.CampaignNotFound);
+        await unitOfWork.SaveChangesAsync(token);
+        return Result.Success();
+    }
 }
 

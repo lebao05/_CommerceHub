@@ -1,15 +1,13 @@
 using Cart.Application;
 using Cart.Application.Commands;
 using Cart.Application.Queries;
+using Cart.API.Contracts;
 using BuildingBlocks.Infrastructure.Responses;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cart.API.Controllers;
-
-public sealed record AddCartItemRequest(Guid VariantId, int Quantity);
-public sealed record SetCartQuantityRequest(int Quantity);
 
 [ApiController]
 [Authorize(Policy = "customer")]

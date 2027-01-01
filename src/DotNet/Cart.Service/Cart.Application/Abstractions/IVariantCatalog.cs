@@ -1,7 +1,6 @@
-using Cart.Application.Abstractions;
+using Cart.Application;
 namespace Cart.Application.Abstractions;
 
-public sealed record CatalogOption(string Name, string Value);
 public sealed record CatalogVariant(Guid VariantId, Guid ProductId, string ProductName, decimal UnitPrice,
     decimal AvailableStock, IReadOnlyList<CatalogOption> Options);
 

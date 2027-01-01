@@ -1,6 +1,6 @@
-using Cart.Application.Abstractions;
-
 namespace Cart.Application;
+
+public sealed record CatalogOption(string Name, string Value);
 
 public sealed record CartItemView(Guid VariantId, int Quantity, Guid? ProductId, string? ProductName,
     decimal? UnitPrice, decimal? AvailableStock, IReadOnlyList<CatalogOption> Options, bool IsAvailable, decimal? Subtotal);
